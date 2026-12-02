@@ -452,7 +452,16 @@ const POWERS = [
     skill:{ name:'崩山重击', duration:.65, cooldown:22,
       desc:'高举陨星战锤砸向地面，对周围大范围敌人造成重击伤害，强力击退并减速。' },
     skill2:{name:'战锤双震',cooldown:3,double:true,desc:'一段重击并击退前方敌人，二段追加圆形震荡波；命中可为大招充能。'},
-    brief:'近战 · 重锤 · 范围震荡' }
+    brief:'近战 · 重锤 · 范围震荡' },
+  { id:'storm', name:'雷霆之权', color:'#68b8ff', color2:'#22539f', metal:'#e0f3ff',
+    weapon:'雷鸣法球', tagline:'以闪电撕开阴霾，让雷霆重启万物',
+    atk:{mode:'ranged', dmg:17, cd:.32, speed:380, r:4, life:1.2},
+    passive:'每 4 次普通攻击额外释放 1 枚穿透雷矛，造成 90% 的普通攻击伤害',
+    skill:{name:'雷鸣超载', duration:10, cooldown:35,
+      desc:'10 秒内普通攻击伤害 +22%、攻击间隔缩短 26%；雷矛被动仍可触发。'},
+    skill2:{name:'双重雷链', cooldown:3, double:true,
+      desc:'R 一段电击最近至多 4 名敌人并使其减速；冷却期间再按一次 R 释放强化电链并短暂眩晕。每段有效命中为大招充能。'},
+    brief:'远程 · 连锁雷电 · 高频输出' }
 ];
 const POWER_MAP = Object.fromEntries(POWERS.map(p=>[p.id,p]));
 const ULTS = [
@@ -479,14 +488,17 @@ const ULTS = [
     effect:'清弹幕 + 最大生命 35% 真伤' },
   { id:'u_war', name:'破军天崩', color:'#ff7548', tag:'震荡',
     desc:'战锤震碎整片战场：对所有敌人造成重击、强力击退与 1 秒眩晕。',
-    effect:'全场重击 + 击退 + 1 秒眩晕' }
+    effect:'全场重击 + 击退 + 1 秒眩晕' },
+  { id:'u_storm', name:'九霄雷劫', color:'#68b8ff', tag:'雷霆',
+    desc:'召来雷劫覆盖全场：清除敌方弹幕，对所有存活敌人造成大量雷电伤害并眩晕 1.3 秒。',
+    effect:'清除敌方弹幕 + 全场雷击 + 1.3 秒眩晕' }
 ];
 const ULT_MAP = Object.fromEntries(ULTS.map(u=>[u.id,u]));
 // A hero's ultimate is fixed. Old saves keep their progress and their old
 // mixed-and-matched ultimate is silently mapped to the selected hero.
 const HERO_ULTIMATE = Object.freeze({
   karma:'u_karma', time:'u_time', life:'u_life', fate:'u_fate',
-  order:'u_order', space:'u_space', void:'u_void', war:'u_war'
+  order:'u_order', space:'u_space', void:'u_void', war:'u_war', storm:'u_storm'
 });
 function fixedUltimateForPower(powerId){ return HERO_ULTIMATE[powerId] || HERO_ULTIMATE.karma; }
 function selectHero(powerId){
@@ -1226,6 +1238,18 @@ const WEAPON_DEFS = {
     s.r(25,15,5,14,'#e4bd8d'); s.r(40,15,3,14,'#471c18');
     s.ln(32,10,35,5,2,'#ffe1ad'); s.ln(36,10,39,5,2,'#ffe1ad');
     s.disc(35,22,3,'#fff0c2');
+  }},
+  storm:{ frames:16, render(g,v){
+    const s=S(g), cx=22, cy=22, spin=v*Math.PI*2;
+    s.disc(cx,cy,14,'rgba(50,115,210,0.22)');
+    s.ring(cx,cy,12,3,'#22539f'); s.ring(cx,cy,10,2,'#68b8ff');
+    s.disc(cx,cy,8,'#0e2656'); s.disc(cx,cy,5,'#68b8ff'); s.disc(cx-1,cy-1,3,'#e0f3ff');
+    for(let i=0;i<5;i++){
+      const a=spin+i*TAU/5, x=cx+Math.cos(a)*13, y=cy+Math.sin(a)*13;
+      s.ln(x-Math.cos(a)*3,y-Math.sin(a)*3,x+Math.cos(a)*3,y+Math.sin(a)*3,2,'#e0f3ff');
+      s.d(x,y,'#ffffff');
+    }
+    s.ln(18,26,23,15,2,'#e0f3ff'); s.ln(23,15,21,24,2,'#68b8ff');
   }}
 };
 function computeBladeGeo(canvas, grip){
@@ -1379,7 +1403,8 @@ const WEAPON_GEO = {
   order:{grip:19, r0:16, r1:35, oc:-0.22, ow:0.32, tipOff:-0.08},
   war:{grip:18, r0:22, r1:39, oc:0, ow:0.90, tipOff:0},
   time:{grip:11, r0:5}, life:{grip:11, r0:5},
-  fate:{grip:11, r0:5}, space:{grip:11, r0:5}, void:{grip:11, r0:5}
+  fate:{grip:11, r0:5}, space:{grip:11, r0:5}, void:{grip:11, r0:5},
+  storm:{grip:11,r0:5}
 };
 function pxSector(cx,cy,a0,a1,r0,r1,c,al){
   const k=G.ctx; k.globalAlpha=clamp(al,0,1); k.fillStyle=c;
@@ -1535,6 +1560,14 @@ function drawWeaponAura(p, hx, hy, base){
         px(sx,sy,2,2,i%2?'#ffb36e':'#ffe0b0',.75*boost);
       }
       if(p.warReady){ ring(hx,hy,17+Math.sin(t*9)*2,'#ffe0b0',.8,2); pxc(hx,hy,3,'#ffffff',.8); }
+      break; }
+    case 'storm': {
+      for(let i=0;i<8;i++){
+        const a=t*2.8+i*TAU/8, rr=(11+Math.sin(t*6+i)*3)*wk;
+        const x=hx+Math.cos(a)*rr, y=hy+Math.sin(a)*rr;
+        px(x,y,2,2,i%2?'#68b8ff':'#e0f3ff',.75*boost);
+        if(i%3===0) line(x-3,y+3,x+3,y-3,'#ffffff',.42*boost,1);
+      }
       break; }
     case 'void': {
       for(let i=0;i<9;i++){
@@ -2395,6 +2428,7 @@ function doAttack(p){
   if(P.id==='karma') dmg *= (1 + p.karma*0.02) * (p.skillT>0 ? 1.6 : 1);
   if(P.id==='time' && p.skill2SpeedT>0) p.atkCd/=1.5;
   if(P.id==='space') dmg *= 1.5;
+  if(P.id==='storm' && p.skillT>0){ dmg*=1.22; p.atkCd*=.74; }
   if(p.skillT>0 && P.id==='order') dmg *= 1.25;
   if(P.id==='fate' && (p.skillT>0 || Math.random()<.25)) dmg = rollFate(p, dmg);
   if(A.mode==='melee'){
@@ -2471,6 +2505,12 @@ function doAttack(p){
         vx:Math.cos(a)*A.speed, vy:Math.sin(a)*A.speed, r:A.r||3, dmg,
         life:A.life||1.1, t:0, color:P.color, pierce:P.id==='space'?2:(A.pierce||0), owner:'p', hit:[],
         guide: (P.id==='space'?7.5:P.id==='fate'?3.2:5.5), wallPierce:P.id==='space' });
+    }
+    if(P.id==='storm' && p.atkCount%4===0){
+      G.bullets.push({x:p.x+Math.cos(ang)*9,y:p.y-10+Math.sin(ang)*9,
+        vx:Math.cos(ang)*440,vy:Math.sin(ang)*440,r:5,dmg:dmg*.9,life:1.25,t:0,
+        color:P.metal,pierce:2,owner:'p',hit:[],guide:6.0,wallPierce:false});
+      burst(p.x+Math.cos(ang)*12,p.y-10+Math.sin(ang)*12,6,P.metal,80);
     }
   }
 }
@@ -2679,6 +2719,19 @@ function activateSkill2Stage(p,stage){
       G.slashes.push({x:e.x,y:e.y-8,a:0,arc:TAU,r:e.r+14,t:0,dur:.45,color:'#b07bff'});
     }
     toast('零域刻印');
+  } else if(P.id==='storm'){
+    const targets=G.enemies.filter(e=>!e.dead && e.hp>0 && dist2(e.x,e.y,p.x,p.y)<250*250)
+      .sort((a,b)=>dist2(a.x,a.y,p.x,p.y)-dist2(b.x,b.y,p.x,p.y)).slice(0,4);
+    for(const e of targets){
+      skill2Hit(e,(stage===1?30:45)*damageMul,ctx,{big:stage===2});
+      if(!e.dead){
+        e.slow=Math.max(e.slow,stage===1?1.5:2);
+        if(stage===2)e.stun=Math.max(e.stun||0,.45);
+      }
+      G.slashes.push({x:e.x,y:e.y-8,a:0,arc:TAU,r:e.r+18,t:0,dur:.35,color:P.color});
+      burst(e.x,e.y-8,6,P.metal,105);
+    }
+    toast(stage===1?'双重雷链 · 初鸣':'双重雷链 · 终响');
   } else if(P.id==='war'){
     if(stage===1){
       const ux=Math.cos(p.aimAng),uy=Math.sin(p.aimAng);
@@ -2789,6 +2842,17 @@ function tryUlt(p){
       e.vx+=dx/dist*320; e.vy+=dy/dist*320;
     }
     G.shake=25; flash('#ff7548',.65);
+  } else if(id==='u_storm'){
+    G.bullets=G.bullets.filter(b=>b.owner!=='e');
+    for(const e of G.enemies){
+      if(e.dead)continue;
+      G.slashes.push({x:e.x,y:e.y-8,a:0,arc:TAU,r:Math.max(28,e.r+23),
+        t:0,dur:.55,color:'#68b8ff'});
+      damageEnemy(e,200*HERO_BALANCE.damageMul,{big:true});
+      if(!e.dead)e.stun=Math.max(e.stun||0,1.3);
+      burst(e.x,e.y-8,12,'#e0f3ff',160);
+    }
+    G.shake=21; flash('#68b8ff',.66);
   } else if(id==='u_void'){
     G.bullets.length = 0;
     for(const e of G.enemies){ damageEnemy(e, e.hpMax*0.35, {big:true, trueDmg:true}); e.weak = Math.max(e.weak, 6); }
