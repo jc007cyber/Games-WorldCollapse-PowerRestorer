@@ -186,6 +186,8 @@ text-shadow:0 3px 0 #000,0 0 22px var(--accent-soft)}
   display:grid;place-items:center;text-align:center;white-space:pre-line;padding:3px;
   font-size:clamp(9px,2.4vmin,12px);line-height:1.25;letter-spacing:0;color:#fff}
 .pbtn.ready{animation:rdy 1.4s infinite}
+.pbtn.df-glow{border-color:#ffd76b!important;box-shadow:0 0 16px rgba(255,215,107,.9),inset 0 0 10px rgba(255,215,107,.45)!important;animation:rdy 1s infinite}
+.pbtn.df-glow .cd{background:rgba(4,4,10,.22);color:#ffd76b;font-size:10px;align-items:flex-end;padding-bottom:4px}
 @keyframes rdy{0%,100%{box-shadow:0 0 0 rgba(255,215,107,0)}50%{box-shadow:0 0 22px rgba(255,215,107,.5)}}
 #stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
   border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);pointer-events:none;display:none}
@@ -597,8 +599,20 @@ const POWERS = [
       desc:'向前冲刺造成150伤害，命中敌人获得少量护盾并减少全技能1秒冷却；使用后5秒内战刃附加雷电：普攻以自身为中心范围70造成雷电伤害并眩晕敌人。' },
     skill3:{ name:'不屈圣刃', duration:0, cooldown:6,
       desc:'获得高额护盾（三倍最大生命），并获得5秒霸体（免疫击退）与50%减；期间伤害+200%，普攻变为真实伤害。' },
-    brief:'近战 · 三段连斩 · 雷电强化' }
+    brief:'近战 · 三段连斩 · 雷电强化' },
+  { id:'df', name:'刀锋', color:'#ff5eb8', color2:'#5d1448', metal:'#ffe0f5', hp:150, moveSpeedMul:1.08,
+    weapon:'暗影双刃', tagline:'一人残血，全队遭殃',
+    atk:{mode:'melee', dmg:42, cd:.34, range:56, arc:1.8, kb:85},
+    passive:'刺杀：自带35%刺客穿透；击杀敌方目标获得2层印记，上限3层（持续保留）；叠满3层时全部技能点亮发光，可直接额外释放任意1个技能（原CD照常倒计时）',
+    skill:{ name:'半月斩', duration:0, cooldown:6,
+      desc:'拔刀横斩大范围敌人造成高额爆发伤害（每多命中1个敌人伤害+25%，并在命中目标周身生成刀影追加55%二次斩击）；释放即获高额护盾与衰减移速加成。三技能制（M/K/L）。' },
+    skill2:{ name:'掷刀术', duration:4.5, cooldown:6,
+      desc:'向前掷出高伤穿透刀影并减速1.5秒，首个命中目标伤害+50%；释放后获得3次极高攻速的双连必暴强化普攻（暴击1.85倍+85%二段追斩，可叠加）。' },
+    skill3:{ name:'暗杀术', duration:4, cooldown:9,
+      desc:'远距瞬移锁定残血目标（期间无敌），造成高额斩杀伤害（附带20%已损生命额外伤害，重复标记改为35%已损生命真实伤害）并溅射周围敌人；施加4秒标记期间享25%减伤与全目标35%吸血，普攻命中标记目标减一二技能冷却1秒，普攻命中所有目标降5%攻速；标记期间击杀立即重置大招冷却。' },
+    brief:'刺客 · 印记刷新 · 暗杀收割' }
 ];
+const isThreeSkillHero = id => id==='blade' || id==='df';
 const POWER_MAP = Object.fromEntries(POWERS.map(p=>[p.id,p]));
 /* ===== 射程系统：近战=斩击半径，远程=弹体飞行距离；圈/数值/判定/反馈统一真源 ===== */
 function heroRange(P){
@@ -940,7 +954,7 @@ const ETYPES = {
   glitch:   { hp:34, spd:66, r:6, dmg:7, color:'#4fe0c8', dark:'#12665c', score:2, name:'闪现噪点',
               blink:{cd:2.4} },
   mirror:   { hp:104, spd:54, r:8, dmg:11, color:'#a99aff', dark:'#44356f', score:3, name:'镜像守卫',
-              armor:.12, blink:{cd:3.6} },
+              armor:.12, blink:{cd:3.6}, shoot:{cd:3.2, spd:185, dmg:9, r:4, burst:2} },
   siphon:   { hp:138, spd:40, r:10, dmg:12, color:'#63c6a0', dark:'#174d43', score:3, name:'生命汲取者',
               armor:.08, regen:3.5 },
   sentinel: { hp:116, spd:30, r:9, dmg:10, color:'#e7a45d', dark:'#70401f', score:3, name:'熔断哨卫',
@@ -1799,6 +1813,20 @@ const WEAPON_DEFS = {
     /* 血槽符文 */
     s.d(22,22,'#ff4655'); s.d(28,22,'#ff4655'); s.d(34,22,'#ff4655');
     for(let i=0;i<4;i++) s.d(20+i*5,24,'rgba(255,217,160,0.5)');
+  }},
+  df:{ frames:32, rotate:true, render(g){
+    const s=S(g);
+    /* 暗影双刃：细长高机动刺客短刃 */
+    s.ln(4,22,13,22,4,'#1a0918'); s.ln(5,22,12,22,2,'#5d1448'); s.d(4,22,'#ff5eb8');
+    s.r(12,17,3,10,'#2b0d24'); s.d(13,18,'#ffe0f5'); s.d(13,25,'#ffe0f5');
+    s.ln(15,22,39,21,3,'#1c0d1f');
+    s.ln(16,21,38,20,2,'#f2e6ff');
+    s.ln(16,22,38,21,1,'#ffffff');
+    s.ln(16,23,36,23,1,'#c77dff');
+    /* 霓虹粉刃光 */
+    s.ln(16,19,37,19,1,'#ff5eb8');
+    for(let i=0;i<5;i++) s.d(17+i*4,18,'rgba(255,94,184,0.75)');
+    s.ln(39,21,43,20,2,'#ffe0f5'); s.d(43,20,'#ffffff'); s.d(41,19,'#ff5eb8');
   }}
 };
 function computeBladeGeo(canvas, grip){
@@ -1894,6 +1922,9 @@ function powerAmbient(p,cx,cy,t){
       case 'blade':
         px(x,y,2,2,i%3?'#ff4655':'#ffd9a0',al); px(x+1,y-1,1,1,'#ffffff',al*.7);
         if(i%3===0) ring(x,y,2,'#ff8fa3',al*.4,1); break;
+      case 'df':
+        px(x,y,2,1,i%2?'#ff5eb8':'#ffe0f5',al); px(x+1,y-1,1,1,'#ffffff',al*.8);
+        if(i%3===0) ring(x,y,2,'#ff5eb8',al*.45,1); break;
       default: /* void */
         px(x,y,2,2,'#e2d2ff',al*.8); px(x+2,y+2,1,1,'#a86bff',al*.5); break;
     }
@@ -2276,6 +2307,7 @@ const WEAPON_GEO = {
   order:{grip:19, r0:16, r1:35, oc:-0.22, ow:0.32, tipOff:-0.08},
   war:{grip:18, r0:22, r1:39, oc:0, ow:0.90, tipOff:0},
   blade:{grip:16, r0:10},
+  df:{grip:15, r0:9},
   time:{grip:11, r0:5}, life:{grip:11, r0:5},
   fate:{grip:11, r0:5}, space:{grip:11, r0:5}, void:{grip:11, r0:5}
 };
@@ -2463,6 +2495,31 @@ function drawWeaponAura(p, hx, hy, base){
         ring(hx,hy,13,'#ff4655',.35,1);
       }
       break; }
+    case 'df': {
+      const marks = p.dfMarks||0;
+      /* 环绕刺杀印记（0~3枚，满3层发金粉脉冲提示免冷却） */
+      for(let i=0;i<3;i++){
+        const a=t*2.4+i*TAU/3, rr=14;
+        const sx=hx+Math.cos(a)*rr, sy=hy+Math.sin(a)*rr*.75;
+        if(i<marks){
+          pxc(sx,sy,marks>=3?3:2,marks>=3?'#ffd76b':'#ff5eb8',.95);
+          px(sx,sy-1,1,1,'#ffffff',.9);
+        } else {
+          px(sx,sy,1,1,'#5d1448',.45);
+        }
+      }
+      if(marks>=3){ ring(hx,hy,17+Math.sin(t*10)*2,'#ffd76b',.75,1.5); }
+      /* 掷刀术强化双连普攻：粉白疾影 */
+      if((p.dfEmpHits||0)>0 && (p.dfEmpT||0)>0){
+        for(let i=0;i<4;i++){
+          const a=t*8+i*TAU/4;
+          line(hx+Math.cos(a)*8,hy+Math.sin(a)*8,hx+Math.cos(a+.45)*14,hy+Math.sin(a+.45)*14,'#ffe0f5',.8,1);
+        }
+      }
+      /* 半月斩护盾 / 暗杀术减伤护环 */
+      if((p.dfShieldT||0)>0 && (p.shield||0)>0){ ring(hx,hy,15,'#ff8fd4',.65,1.5); }
+      if((p.dfDrT||0)>0){ ring(hx,hy,12,'#c77dff',.5,1); }
+      break; }
     case 'void': {
       for(let i=0;i<9;i++){
         const ph=(t*1.1+i/9)%1, rr=24*(1-ph)+4, a=t*1.5+i*TAU/9+ph*2.2;
@@ -2649,6 +2706,12 @@ function drawEnemy(e){
   if(e.slow>0) pxo(e.x-6, e.y-2, 13, 2, '#6fa8ff', .5);
   if((e.stun||0)>0) pxo(e.x-7, e.y-4, 15, 2, '#9fe8ff', .55);
   if(e.weak>0) pxo(e.x-4, e.y-24, 9, 2, '#c9a6ff', .6);
+  if((e.dfMarkT||0)>0){
+    const pulse = 1 + Math.sin(t*12)*.15;
+    ring(x, yy-10, (T.r+5)*pulse, '#ff5eb8', .85, 1.5);
+    line(x-5, yy-10, x+5, yy-10, '#ffe0f5', .9, 1);
+    line(x, yy-15, x, yy-5, '#ffe0f5', .9, 1);
+  }
   if(!T.boss && e.hp < e.hpMax){
     px(x-T.r, yy-24-T.r*.4, T.r*2, 2, '#1a0f18');
     px(x-T.r, yy-24-T.r*.4, Math.max(1,T.r*2*e.hp/e.hpMax), 2, '#ff5c7a');
@@ -3092,7 +3155,8 @@ function makePlayer(pwId){
     shield:0, guard:freshGuard(), cardFx:null, lastScrollT:-99, ult:0, ultT:0, karma:0, lifeTick:0, warHits:0, warReady:false, markTarget:null,
     pw:P, atkCount:0, roll:0, aimAng:0, atkAng:0, tgt:null, lockFx:0, turnBoost:0,
     trail:[], trailT:0, dustT:0, hitShake:0, arcGhost:0,
-    bladeQ:{stage:1, unlockT:0, charging:0}, lunge:null, bladeLightning:0, bladeArmor:0, blade3Cd:0 };
+    bladeQ:{stage:1, unlockT:0, charging:0}, lunge:null, bladeLightning:0, bladeArmor:0, blade3Cd:0,
+    dfMarks:0, dfShieldAmt:0, dfShieldT:0, dfHasteT:0, dfEmpHits:0, dfEmpT:0, dfEmpStacks:0, dfDrT:0, df3Cd:0 };
 }
 function startLevel(id){
   const L = LEVEL_MAP[id]; if(!L) return;
@@ -3121,17 +3185,17 @@ function startLevel(id){
   $('#bossbar').classList.remove('on');
   $('#b-skill-n').textContent = POWER_MAP[G.power].skill.name;
   $('#b-skill2-n').textContent = POWER_MAP[G.power].skill2.name;
-  if(G.power==='blade'){                      /* 怒刃：E=不屈圣刃，无大招 */
+  const _is3Skill = isThreeSkillHero(G.power);
+  if(_is3Skill){                              /* 三技能英雄（怒刃/刀锋）：L=三技能，无通用大招 */
     $('#b-ult-n').textContent = POWER_MAP[G.power].skill3.name;
   } else {
     $('#b-ult-n').textContent = G.ult==='u_order'
       ? (G.orderNextAnnihilation ? '秩序焚灭' : '秩序审判')
       : (ULT_MAP[G.ult] ? ULT_MAP[G.ult].name : '大招');
   }
-  const _isBlade = G.power==='blade';
-  $('#b-dash').classList.toggle('hidden', _isBlade);                    /* 怒刃：无冲刺键 */
-  $('#b-ult').classList.toggle('ult', !_isBlade);                       /* E 不再显示为大招样式 */
-  $('#hud-en').closest('.bar').classList.toggle('hidden', _isBlade);    /* 怒刃：无大招能量条 */
+  $('#b-dash').classList.toggle('hidden', G.power==='blade');           /* 怒刃无冲刺键，刀锋保留冲刺 */
+  $('#b-ult').classList.toggle('ult', !_is3Skill);                      /* L 按三技能冷却样式显示 */
+  $('#hud-en').closest('.bar').classList.toggle('hidden', _is3Skill);   /* 三技能制无通用大招能量条 */
   showScreen('battle');
   startPart(0);
   toast(G.replayCleared ? L.name + ' · 已修复关卡，崩解度保护已启用' : L.name + ' · ' + L.sub);
@@ -3237,13 +3301,21 @@ function spawnEnemy(type, at){
     if(free(ax,ay)){ x=ax; y=ay; }
   }
   const levelIndex=Math.max(0,LEVELS.findIndex(L=>L.id===G.levelId));
-  const hpScale = 1 + Math.max(0, levelIndex-14)*.025;
+  const prog = levelIndex / Math.max(1, LEVELS.length - 1);
+  const ramp = prog * .55 + prog * prog * .45;          /* 前期接近原版(0)，越往后越猛，最后一关(1.0)最难 */
+  const hpScale = 1 + ramp * 1.60;                      /* 1.0x -> 2.6x */
+  const dmgScale = 1 + ramp * 1.00;                     /* 1.0x -> 2.0x */
+  const spdScale = 1 + ramp * 0.28;                     /* 1.0x -> 1.28x */
+  const rateScale = 1 + ramp * 0.40;                    /* 1.0x -> 1.40x 攻速与技能频率 */
+  const projScale = 1 + ramp * 0.30;                    /* 1.0x -> 1.30x 弹速 */
+  const armorBonus = ramp * 0.12;                       /* 额外护甲 +0% -> +12% */
   const scaledHp=Math.round(T.hp*hpScale);
   const e = { id:randi(1,9999), type, x, y, vx:0, vy:0, r:T.r, hp:scaledHp, hpMax:scaledHp,
-    cool:rand(.4,1.6), hurt:0, burn:0, slow:0, weak:0, stun:0, charging:0, chargeCd:rand(1,3),
-    blinkCd:rand(1,2.5), aimX:0, aimY:1, touchCd:0, dead:false, pull:0, mark:0,
+    prog, dmgMul:dmgScale, spdMul:spdScale, rateMul:rateScale, projMul:projScale, armorBonus,
+    cool:rand(.4,1.6)/rateScale, hurt:0, burn:0, slow:0, weak:0, stun:0, charging:0, chargeCd:rand(1,3)/rateScale,
+    blinkCd:rand(1,2.5)/rateScale, aimX:0, aimY:1, touchCd:0, dead:false, pull:0, mark:0,
     orderFlameT:0, orderFlamePermanent:false, orderBurnT:0,
-    summonCd:rand(4,6), bossPhase:3 };
+    summonCd:rand(4,6)/rateScale, bossPhase:3, bossEnraged:false };
   if(G.orderEclipseT>0) applyOrderFlame(e,0,true,G.orderEclipseBurnT||7);
   G.enemies.push(e);
   pushMonsterSpawn(e,T);
@@ -3288,11 +3360,15 @@ function damageEnemy(e, dmg, opt){
   }
   if(Admin.on && Admin.instakill && !opt.silent) d = e.hp+1;
   for(const z of G.zones) if(z.kind==='order' && dist2(e.x,e.y,z.x,z.y) < z.r*z.r) d *= 1.3;
-  if(T.armor && !opt.trueDmg){
-    const pen=(G.player&&G.player.pw.id==='blade')?0.7:1;
-    d *= (1 - T.armor*pen);
+  const totalArmor = Math.min(.55, (T.armor||0) + (e.armorBonus||0));
+  if(totalArmor>0 && !opt.trueDmg){
+    const pen=(G.player&&G.player.pw.id==='blade')?0.7:(G.player&&G.player.pw.id==='df')?0.65:1;
+    d *= (1 - totalArmor*pen);
   }
   e.hp -= d; e.hurt = .12;
+  if(G.player && G.player.pw.id==='df' && ((G.player.dfDrT||0)>0 || (e.dfMarkT||0)>0) && d>0){
+    healPlayer(d * 0.35);                     /* 刀锋·暗杀术标记期间：对所有目标造成伤害的35%转化为回复 */
+  }
   if(!opt.silent && G.player && G.player.pw.id==='fate'){
     const fx=G.player.cardFx;
     if(fx && fx.lifesteal>0) healPlayer(d*fx.lifesteal);
@@ -3303,6 +3379,17 @@ function damageEnemy(e, dmg, opt){
     e.dead = true; G.kills++;
     pushMonsterDeath(e,T);
     fateOnKill(e, T);
+    if(G.player && G.player.pw.id==='df'){
+      const p=G.player;
+      const prev = p.dfMarks||0;
+      p.dfMarks = Math.min(3, prev + 2);      /* 击杀任意敌方目标获得2层印记，上限3层 */
+      if(prev < 3 && p.dfMarks >= 3) toast('刺杀印记已满 · 技能已点亮，可额外释放1个');
+      if((e.dfMarkT||0)>0){
+        p.df3Cd = 0;
+        burst(e.x, e.y-8, 22, '#ff5eb8', 180);
+        toast('暗杀成功 · 暗杀术冷却已重置');
+      }
+    }
     G.player.ult = clamp(G.player.ult + (T.boss?40:7), 0, 100);
     burst(e.x, e.y-8, T.boss?60:18, T.color, T.boss?260:170);
     if(T.boss){ G.shake=16; flash('#fff',.5); }
@@ -3398,6 +3485,9 @@ function hurtPlayer(dmg){
     const n=bladeNearEnemies(pNow);
     if(n>0) dmg /= n;
     if((pNow.bladeArmor||0)>0) dmg *= .5;
+  }
+  if(pNow && pNow.pw.id==='df' && (pNow.dfDrT||0)>0){
+    dmg *= .75;                               /* 刀锋·暗杀术标记期间减伤25% */
   }
   if(pNow && pNow.shield>0){ const a=Math.min(pNow.shield,dmg); pNow.shield-=a; dmg-=a; if(dmg<=0) return false; }
   const p=G.player;
@@ -3495,13 +3585,20 @@ function doAttack(p){
   p.lastAtkT = G.time;
   const galeMul = (Admin.on && Admin.gale) ? clamp(galeGap/.30, .18, 1) : 1;
   const cfx = (P.id==='fate' && p.cardFx) ? p.cardFx : null;
+  const dfEmpActive = P.id==='df' && (p.dfEmpHits||0)>0 && (p.dfEmpT||0)>0;
+  const dfAtkMul = dfEmpActive ? ((p.dfEmpStacks||1)>=2 ? .38 : .52) : 1;
   p.atkCd = (Admin.on && Admin.gale) ? .04 :
     (A.cd * HERO_BALANCE.attackCooldownMul
     * (p.skillT>0 && P.id==='karma' ? .82 : 1)
     * (p.skill2T>0 && P.id==='war' ? .75 : 1)
+    * dfAtkMul
     * (cfx ? cfx.atkMul : 1));
   p.swing = 1; p.atkCount++;
   let dmg = A.dmg * HERO_BALANCE.damageMul * galeMul * (P.id==='fate' ? fateMul() : 1);
+  if(dfEmpActive){
+    p.dfEmpHits = Math.max(0, p.dfEmpHits - 1);
+    dmg *= 1.85;                              /* 掷刀术强化普攻：高额必暴 */
+  }
   if(P.id==='karma') dmg *= (1 + p.karma*0.02) * (p.skillT>0 ? 1.6 : 1);
   if(P.id==='space') dmg *= 1.5;
   if(p.skillT>0 && P.id==='order') dmg *= 1.25;
@@ -3528,7 +3625,20 @@ function doAttack(p){
       const ea = Math.atan2(dy,dx);
       let diff = Math.abs(((ea - ang + Math.PI*3) % TAU) - Math.PI);
       if(diff > arc/2) continue;
-      damageEnemy(e, dmg, {trueDmg: P.id==='blade'&&(p.bladeArmor||0)>0});
+      damageEnemy(e, dmg, {trueDmg: P.id==='blade'&&(p.bladeArmor||0)>0, big: dfEmpActive});
+      if(P.id==='df'){
+        if(dfEmpActive && !e.dead){
+          /* 掷刀术强化双连击第二刀（必定暴击） */
+          damageEnemy(e, dmg * .85, {big:true});
+          G.slashes.push({x:e.x, y:e.y-8, a:ea+.6, arc:1.2, r:e.r+14, t:0, dur:.18, color:'#ffe0f5'});
+        }
+        e.dfAsSlowT = Math.max(e.dfAsSlowT||0, 4.0); /* 普攻命中所有目标：降低目标5%攻速（4秒） */
+        if((e.dfMarkT||0)>0){
+          /* 普攻命中标记目标：减少一、二技能冷却1秒 */
+          p.skillCd = Math.max(0, p.skillCd - 1);
+          if(p.s2) p.s2.cd = Math.max(0, p.s2.cd - 1);
+        }
+      }
       if(P.id==='war') meleeHits++;
       const hpx = p.x + dx*0.72, hpy = p.y-8 + dy*0.72;
       G.slashes.push({x:hpx, y:hpy, a:ea, arc:0, r:12, t:0, dur:.16, color:'#ffffff', spark:true});
@@ -3629,6 +3739,7 @@ function tryDash(p){
 }
 function trySkill(p){
   if(p.pw.id==='blade') return tryBladeQ(p);   /* 怒刃：破军战刃（三段） */
+  if(p.pw.id==='df') return tryDfS1(p);        /* 刀锋：半月斩 */
   if(p.skillCd>0) return;
   const P=p.pw, S=P.skill;
   p.skillCd = S.cooldown; p.skillT = S.duration;
@@ -3809,6 +3920,112 @@ function updateBlade(p, dt, combatActive){
       }
     }
     if(p.lunge.t<=0) bladeLungeEnd(p);
+  }
+}
+/* ===== 刀锋（王者荣耀·刀锋宝贝复刻）：刺杀印记 / 半月斩 / 掷刀术 / 暗杀术 ===== */
+function dfConsumeMark(p){
+  if((p.dfMarks||0)>=3){
+    p.dfMarks = 0;
+    burst(p.x, p.y-8, 16, '#ffd76b', 140);
+    toast('刺杀印记触发 · 额外释放技能');
+    return true;
+  }
+  return false;
+}
+function tryDfS1(p){
+  const hasMark = (p.dfMarks||0)>=3;
+  if(p.skillCd>0 && !hasMark) return;
+  const free = dfConsumeMark(p);
+  if(!free) p.skillCd = p.pw.skill.cooldown;   /* 满印记额外释放：不改原CD，原有CD正常跑 */
+  const R = 96;
+  const targets = G.enemies.filter(e=>!e.dead && e.hp>0 && dist2(e.x,e.y-8,p.x,p.y-8)<=(R+e.r)*(R+e.r));
+  const multiMul = 1 + Math.min(8, Math.max(0, targets.length - 1)) * 0.25;
+  const baseDmg = 135 * HERO_BALANCE.damageMul * multiMul;
+  for(const e of targets){
+    damageEnemy(e, baseDmg, {big:true});
+    /* 每命中1个目标在其周身生成刀影追加55%二次斩击 */
+    if(!e.dead){
+      damageEnemy(e, baseDmg * 0.55, {big:true});
+      G.slashes.push({x:e.x, y:e.y-8, a:rand(0,TAU), arc:1.9, r:e.r+18, t:0, dur:.22, color:'#ffe0f5'});
+    }
+  }
+  /* 护盾与衰减移速加成 */
+  const shieldVal = 95;
+  p.shield = Math.max(p.shield||0, shieldVal);
+  p.dfShieldAmt = shieldVal;
+  p.dfShieldT = 2.5;
+  p.dfHasteT = 2.2;
+  G.slashes.push({x:p.x, y:p.y-8, a:0, arc:TAU, r:R, t:0, dur:.28, color:'#ff5eb8'});
+  G.slashes.push({x:p.x, y:p.y-8, a:p.aimAng, arc:Math.PI*1.3, r:R*.78, t:0, dur:.22, color:'#ffe0f5'});
+  burst(p.x, p.y-8, 14, '#ff5eb8', 150);
+  flash('#ff5eb8', .18);
+  if(!free) toast(targets.length>1 ? `半月斩 · 命中${targets.length}敌` : '半月斩');
+}
+function tryDfS3(p){
+  const hasMark = (p.dfMarks||0)>=3;
+  if(p.df3Cd>0 && !hasMark) return;
+  let target = null, bestScore = Infinity;
+  for(const e of G.enemies){
+    if(e.dead || e.hp<=0) continue;
+    const d = Math.hypot(e.x-p.x, e.y-p.y);
+    if(d > 360) continue;
+    /* 优先血量百分比最低的残血目标 */
+    const score = (e.hp / (e.hpMax||1)) + (d / 1200);
+    if(score < bestScore){ bestScore = score; target = e; }
+  }
+  if(!target){ toast('暗杀术 · 附近无目标'); return; }
+  const free = dfConsumeMark(p);
+  if(!free) p.df3Cd = p.pw.skill3.cooldown;    /* 满印记额外释放：不改原CD，原有CD正常跑 */
+  const ox = p.x, oy = p.y;
+  const ang = Math.atan2(target.y - oy, target.x - ox);
+  const tx = clamp(target.x - Math.cos(ang)*(target.r+10), 16, G.arena.w-16);
+  const ty = clamp(target.y - Math.sin(ang)*(target.r+10), 22, G.arena.h-16);
+  /* 瞬移残影路径 */
+  for(let i=0;i<6;i++){
+    const f=i/5;
+    p.trail.push({x:lerp(ox,tx,f), y:lerp(oy,ty,f)-8, rx:9, ry:6, rot:ang, t:0, life:.32});
+  }
+  p.x = tx; p.y = ty; resolveBlocks(p);
+  p.inv = Math.max(p.inv, .42);               /* 突进期间无敌不可选中 */
+  p.dfDrT = 4.0;                              /* 标记期间受到伤害降低25% */
+  const alreadyMarked = (target.dfMarkT||0) > 0;
+  target.dfMarkT = 4.0;
+  const lostBefore = Math.max(0, target.hpMax - target.hp);
+  const dmg = 220 * HERO_BALANCE.damageMul + (alreadyMarked ? 0 : lostBefore * 0.20);
+  damageEnemy(target, dmg, {big:true});
+  if(alreadyMarked && !target.dead){
+    const lostHp = Math.max(0, target.hpMax - target.hp);
+    const execTrue = lostHp * 0.35;           /* 重复标记：35%已损生命真实斩杀 */
+    if(execTrue > 1) damageEnemy(target, execTrue, {trueDmg:true, big:true});
+  }
+  /* 落地暗影顺劈：一人残血，周围全队遭殃 */
+  for(const o of G.enemies){
+    if(o===target || o.dead || o.hp<=0) continue;
+    if(dist2(o.x, o.y-8, target.x, target.y-8) <= (68+o.r)*(68+o.r)){
+      damageEnemy(o, 220 * HERO_BALANCE.damageMul * 0.60, {big:true});
+    }
+  }
+  G.slashes.push({x:target.x, y:target.y-8, a:ang, arc:TAU, r:target.r+26, t:0, dur:.30, color:'#ff5eb8'});
+  G.slashes.push({x:target.x, y:target.y-8, a:ang+.7, arc:1.6, r:target.r+22, t:0, dur:.24, color:'#ffffff'});
+  burst(target.x, target.y-8, 20, '#ff5eb8', 190);
+  flash('#ff5eb8', .24);
+  if(!free) toast(alreadyMarked ? '暗杀术 · 斩杀真伤！' : '暗杀术 · 目标已标记');
+}
+function updateDf(p, dt){
+  if(p.pw.id!=='df') return;
+  if(p.df3Cd>0) p.df3Cd = Math.max(0, p.df3Cd - dt);
+  if(p.dfHasteT>0) p.dfHasteT = Math.max(0, p.dfHasteT - dt);
+  if(p.dfDrT>0) p.dfDrT = Math.max(0, p.dfDrT - dt);
+  if(p.dfEmpT>0){
+    p.dfEmpT = Math.max(0, p.dfEmpT - dt);
+    if(p.dfEmpT<=0){ p.dfEmpHits = 0; p.dfEmpStacks = 0; }
+  }
+  if(p.dfShieldT>0){
+    p.dfShieldT = Math.max(0, p.dfShieldT - dt);
+    if(p.dfShieldT<=0 && p.dfShieldAmt>0){
+      p.shield = Math.max(0, (p.shield||0) - p.dfShieldAmt);
+      p.dfShieldAmt = 0;
+    }
   }
 }
 function freshS2(){ return { cd:0, phase:'idle', t:0, dur:0, data:null, fx:null }; }
@@ -4203,17 +4420,43 @@ const SKILL2 = {
       burst(p.x, p.y-8, 8, '#9fe8ff', 110);
       toast('决胜之刃 · 战刃附加雷电 5 秒');
     }
+  },
+  df:{
+    name:'掷刀术', cd:6, dur:.15,
+    color:'#ff5eb8', dark:'#5d1448',
+    desc:'向前掷出穿透刀影并减速，首目标额外+50%伤害；释放后获得3次高攻速双连暴击强化普攻。',
+    first(p,s){
+      const ang = p.aimAng;
+      const dmg = 125 * HERO_BALANCE.damageMul;
+      G.bullets.push({
+        x:p.x+Math.cos(ang)*12, y:p.y-8+Math.sin(ang)*12,
+        vx:Math.cos(ang)*480, vy:Math.sin(ang)*480,
+        r:8, dmg, life:.80, t:0, color:'#ff5eb8', pierce:99,
+        owner:'p', hit:[], wallPierce:false, dfThrow:true, firstHitDone:false
+      });
+      p.dfEmpHits = Math.min(6, (p.dfEmpHits||0) + 3);
+      p.dfEmpT = 4.5;
+      p.dfEmpStacks = Math.min(2, (p.dfEmpStacks||0) + 1);
+      G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:.8, r:26, t:0, dur:.18, color:'#ffe0f5'});
+      burst(p.x, p.y-8, 8, '#ff5eb8', 110);
+      flash('#ff5eb8', .12);
+    },
+    tick(){},
+    expire(){}
   }
 };
 function trySkill2(p){
-  if(!Settings.data.skill2On && p.pw.id!=='blade') return;   /* 怒刃的 R 是核心技能，不受二技能开关影响 */
+  if(!Settings.data.skill2On && !isThreeSkillHero(p.pw.id)) return;   /* 怒刃/刀锋的 K 是核心技能，不受二技能开关影响 */
   const def=s2Def(p); if(!def) return legacySkill2(p);
   const s=p.s2;
-  if(s.phase==='active'){ if(def.second) def.second(p,s); return; }
-  if(s.cd>0) return;
-  s.cd=def.cd; s.phase='active'; s.t=0; s.dur=def.dur; s.data=null; s.fx=null;
+  const dfHasMark = p.pw.id==='df' && (p.dfMarks||0)>=3;
+  if(s.phase==='active' && !dfHasMark){ if(def.second) def.second(p,s); return; }
+  if(s.cd>0 && !dfHasMark) return;
+  const free = p.pw.id==='df' && dfConsumeMark(p);
+  if(!free) s.cd=def.cd;                       /* 满印记额外释放：不改原CD，原有CD正常跑 */
+  s.phase='active'; s.t=0; s.dur=def.dur; s.data=null; s.fx=null;
   def.first(p,s);
-  toast(def.name + (def.secondHint ? ' · 再按 K '+def.secondHint : ''));
+  if(!free) toast(def.name + (def.secondHint ? ' · 再按 K '+def.secondHint : ''));
 }
 function updateSkill2(dt){
   const p=G.player; if(!p||!p.s2) return;
@@ -4716,8 +4959,9 @@ function updateBattle(dt){
   updateTarot(dt);
   updateGuard(p,dt);
   updateBlade(p,dt,combatActive);
+  updateDf(p,dt);
   if(Admin.on && Admin.noCd){ p.skillCd=0; p.skill2Cd=0; p.s2.cd=0; p.ult=100; p.dashCd=0;
-    p.blade3Cd=0; if(p.bladeQ){ p.bladeQ.unlockT=0; } }
+    p.blade3Cd=0; p.df3Cd=0; if(p.bladeQ){ p.bladeQ.unlockT=0; } }
   if(p.skill2T>0 && combatActive){
     p.skill2T = Math.max(0, p.skill2T-dt);
     if(p.pw.id==='life'){
@@ -4745,6 +4989,7 @@ function updateBattle(dt){
   if(p.pw.id==='space' && p.skillT>0) spd *= 1.45;
   if(p.pw.id==='karma' && p.skillT>0) spd *= .92;
   if(p.pw.id==='war' && p.skill2T>0) spd *= 1.2;
+  if(p.pw.id==='df' && (p.dfHasteT||0)>0) spd *= (1 + 0.55 * (p.dfHasteT / 2.2));
   if(p.dashT>0){
     p.dashT -= dt;
     if(p.pw.id!=='space'){ p.x += p.dashX*330*dt; p.y += p.dashY*330*dt; }
@@ -4788,7 +5033,7 @@ function updateBattle(dt){
   if(I.dashReq){ I.dashReq=false; if(p.pw.id!=='blade') tryDash(p); }
   if(I.skillReq){ I.skillReq=false; trySkill(p); }
   if(I.skill2Req){ I.skill2Req=false; trySkill2(p); }
-  if(I.ultReq){ I.ultReq=false; if(p.pw.id==='blade') tryBlade3(p); else tryUlt(p); }
+  if(I.ultReq){ I.ultReq=false; if(p.pw.id==='blade') tryBlade3(p); else if(p.pw.id==='df') tryDfS3(p); else tryUlt(p); }
   if(I.atk && p.atkCd<=0) doAttack(p);
   healPlayer(HERO_BALANCE.passiveRegen*dt);
   if(p.pw.id==='life'){
@@ -4889,7 +5134,10 @@ function updateEnemies(dt){
     e.hurt = Math.max(0, e.hurt-dt); e.burn = Math.max(0,e.burn-dt);
     e.slow = Math.max(0,e.slow-dt); e.weak = Math.max(0,e.weak-dt);
     e.stun = Math.max(0,(e.stun||0)-dt);
-    e.touchCd -= dt*(orderFlameActive && !rangedEnemy ? .25 : 1);
+    if((e.dfMarkT||0)>0) e.dfMarkT = Math.max(0, e.dfMarkT - dt);
+    if((e.dfAsSlowT||0)>0) e.dfAsSlowT = Math.max(0, e.dfAsSlowT - dt);
+    const asMul = (e.dfAsSlowT||0)>0 ? 0.95 : 1;
+    e.touchCd -= dt*asMul*(orderFlameActive && !rangedEnemy ? .25 : 1);
     if(e.burn>0){
       // Burn damage also follows the Time's End + Space Power damage bonus.
       if(spaceTimeDamageBonusActive()) damageEnemy(e,9*dt,{silent:true});
@@ -4920,33 +5168,38 @@ function updateEnemies(dt){
     const route=enemyPathDirection(e), chaseX=route?route.x:ux, chaseY=route?route.y:uy;
     const lineBlocked=(e.type==='shooter'||e.type==='sentinel')&&blockLine(e.x,e.y-8,p.x,p.y-8);
     e.aimX=ux; e.aimY=uy;
+    const eSpdMul = e.spdMul||1, eRateMul = e.rateMul||1, eProjMul = e.projMul||1, eProg = e.prog||0;
     if(e.type==='grunt' || e.type==='brute' || e.type==='siphon'){
-      if(e.type==='siphon' && !orderFlameActive && e.hp<e.hpMax) e.hp=Math.min(e.hpMax,e.hp+T.regen*dt);
-      const sp = T.spd*slowMul*(e.type==='brute'&&e.charging>0?3.2:1);
+      if(e.type==='siphon' && !orderFlameActive && e.hp<e.hpMax) e.hp=Math.min(e.hpMax,e.hp+T.regen*(e.dmgMul||1)*dt);
+      const sp = T.spd*eSpdMul*slowMul*(e.type==='brute'&&e.charging>0?3.2:1);
       e.vx = lerp(e.vx, chaseX*sp, .12); e.vy = lerp(e.vy, chaseY*sp, .12);
     } else if(e.type==='shooter' || e.type==='sentinel'){
       const want = 130, approach=d>want+30||lineBlocked;
       const moveX=approach?chaseX:d<want-20?-ux:0;
       const moveY=approach?chaseY:d<want-20?-uy:0;
-      const sp = T.spd*slowMul*(approach?1:d<want-20?-1:0);
+      const sp = T.spd*eSpdMul*slowMul*(approach?1:d<want-20?-1:0);
       e.vx = lerp(e.vx, moveX*sp, .1); e.vy = lerp(e.vy, moveY*sp, .1);
-      if(!orderFlameActive){ e.cool -= dt; }
-      if(!orderFlameActive && e.cool<=0 && d<300){
+      if(!orderFlameActive){ e.cool -= dt*asMul*eRateMul; }
+      const shootRange = 300 + eProg * 70;
+      if(!orderFlameActive && e.cool<=0 && d<shootRange){
         e.cool = T.shoot.cd;
-        const count=T.shoot.burst||1, base=Math.atan2(dy,dx);
+        let count = T.shoot.burst||1;
+        if(e.type==='shooter') count = eProg>=.80 ? 3 : eProg>=.45 ? 2 : 1;
+        else if(e.type==='sentinel') count = eProg>=.60 ? 5 : 3;
+        const base=Math.atan2(dy,dx), dm=e.dmgMul||1, pSpd=T.shoot.spd*eProjMul;
         for(let shot=0;shot<count;shot++){
-          const a=base+(shot-(count-1)/2)*.22;
-          G.bullets.push({x:e.x+ux*8,y:e.y-8+uy*8,vx:Math.cos(a)*T.shoot.spd,vy:Math.sin(a)*T.shoot.spd,
-            r:T.shoot.r,dmg:T.shoot.dmg,life:3,t:0,color:e.type==='sentinel'?T.color:'#ff9d4d',pierce:0,owner:'e',hit:[]});
+          const a=base+(shot-(count-1)/2)*.21;
+          G.bullets.push({x:e.x+ux*8,y:e.y-8+uy*8,vx:Math.cos(a)*pSpd,vy:Math.sin(a)*pSpd,
+            r:T.shoot.r,dmg:T.shoot.dmg*dm,life:3.2,t:0,color:e.type==='sentinel'?T.color:'#ff9d4d',pierce:0,owner:'e',hit:[]});
         }
       }
     } else if(e.type==='glitch' || e.type==='mirror'){
-      e.blinkCd -= dt;
+      e.blinkCd -= dt*eRateMul;
       if(e.blinkCd<=0){
         e.blinkCd = T.blink.cd;
         burst(e.x,e.y-8, 6, T.color, 90);
         let nx=e.x, ny=e.y, tries=0;
-        const jumpRange=e.type==='mirror'?165:70;
+        const jumpRange=e.type==='mirror'?160:70;
         do{
           nx = clamp(p.x + rand(-jumpRange,jumpRange), 20, G.arena.w-20);
           ny = clamp(p.y + rand(-jumpRange,jumpRange), 20, G.arena.h-12);
@@ -4955,59 +5208,87 @@ function updateEnemies(dt){
         e.x = tries>=12 ? clamp(e.x,20,G.arena.w-20) : nx;
         e.y = tries>=12 ? clamp(e.y,20,G.arena.h-12) : ny;
         burst(e.x,e.y-8, 8, T.color, 90);
-      }
-      const sp = T.spd*slowMul;
-      e.vx = lerp(e.vx, chaseX*sp, .14); e.vy = lerp(e.vy, chaseY*sp, .14);
-    } else if(e.type==='boss'){
-      const sp = T.spd*slowMul;
-      e.vx = lerp(e.vx, chaseX*sp, .06); e.vy = lerp(e.vy, chaseY*sp, .06);
-      if(!orderFlameActive) e.cool -= dt;
-      if(!orderFlameActive && e.cool<=0){
-        e.cool = T.shoot.cd;
-        for(let i=0;i<T.shoot.burst;i++){
-          const a = Math.atan2(dy,dx) + (i-(T.shoot.burst-1)/2)*.28;
-          G.bullets.push({x:e.x, y:e.y-14, vx:Math.cos(a)*T.shoot.spd, vy:Math.sin(a)*T.shoot.spd,
-            r:T.shoot.r, dmg:T.shoot.dmg, life:3.4, t:0, color:'#ff4d6a', pierce:0, owner:'e', hit:[]});
+        if(e.type==='mirror' && eProg>=.40 && T.shoot && !orderFlameActive){
+          const base=Math.atan2((p.y-8)-(e.y-8), p.x-e.x), count=T.shoot.burst||2, dm=e.dmgMul||1, pSpd=T.shoot.spd*eProjMul;
+          for(let shot=0;shot<count;shot++){
+            const a=base+(shot-(count-1)/2)*.18;
+            G.bullets.push({x:e.x,y:e.y-8,vx:Math.cos(a)*pSpd,vy:Math.sin(a)*pSpd,
+              r:T.shoot.r,dmg:T.shoot.dmg*dm,life:2.8,t:0,color:T.color,pierce:0,owner:'e',hit:[]});
+          }
         }
       }
-      if(!orderFlameActive && Math.random() < dt*0.25 && G.enemies.length<12) spawnEnemy(pick(['grunt','shooter','glitch']));
+      const sp = T.spd*eSpdMul*slowMul;
+      e.vx = lerp(e.vx, chaseX*sp, .14); e.vy = lerp(e.vy, chaseY*sp, .14);
+    } else if(e.type==='boss'){
+      const enraged = eProg>=.35 && e.hp <= e.hpMax*0.5;
+      const dm = e.dmgMul||1, pSpd = T.shoot.spd*eProjMul;
+      if(enraged && !e.bossEnraged){
+        e.bossEnraged = true;
+        toast('崩解之核进入狂暴阶段');
+        burst(e.x,e.y-14,32,'#ff4d6a',200);
+        for(let k=0;k<12;k++){
+          const a=k*(TAU/12);
+          G.bullets.push({x:e.x,y:e.y-14,vx:Math.cos(a)*pSpd*.9,vy:Math.sin(a)*pSpd*.9,
+            r:T.shoot.r,dmg:T.shoot.dmg*dm,life:3.4,t:0,color:'#ff7a92',pierce:0,owner:'e',hit:[]});
+        }
+      }
+      const sp = T.spd*eSpdMul*slowMul*(enraged?1.22:1);
+      e.vx = lerp(e.vx, chaseX*sp, .07); e.vy = lerp(e.vy, chaseY*sp, .07);
+      if(!orderFlameActive) e.cool -= dt*asMul*eRateMul;
+      if(!orderFlameActive && e.cool<=0){
+        e.cool = T.shoot.cd*(enraged?.78:1);
+        const count = T.shoot.burst + (enraged?2:0) + (eProg>=.75?2:0);
+        const spread = enraged ? .21 : .26;
+        for(let i=0;i<count;i++){
+          const a = Math.atan2(dy,dx) + (i-(count-1)/2)*spread;
+          G.bullets.push({x:e.x, y:e.y-14, vx:Math.cos(a)*pSpd*(enraged?1.08:1), vy:Math.sin(a)*pSpd*(enraged?1.08:1),
+            r:T.shoot.r, dmg:T.shoot.dmg*dm*(enraged?1.12:1), life:3.5, t:0, color:'#ff4d6a', pierce:0, owner:'e', hit:[]});
+        }
+      }
+      const sumChance = (0.25 + eProg * 0.22) * (enraged ? 1.25 : 1);
+      if(!orderFlameActive && Math.random() < dt*sumChance && G.enemies.length<14) spawnEnemy(pick(eProg>=.5?['grunt','shooter','glitch','sentinel']:['grunt','shooter','glitch']));
       $('#bossbar').classList.add('on');
-      $('#boss-n').textContent = T.name;
+      $('#boss-n').textContent = enraged ? (T.name + ' · 狂暴') : T.name;
       $('#boss-hp').style.transform = `scaleX(${clamp(e.hp/e.hpMax,0,1)})`;
     } else if(e.type==='finalboss'){
-      const ratio=e.hp/e.hpMax, phase=ratio>.66?3:ratio>.33?2:1;
+      const ratio=e.hp/e.hpMax, phase=ratio>.66?3:ratio>.33?2:1, dm=e.dmgMul||1, pSpd=T.shoot.spd*eProjMul;
       if(phase<e.bossPhase){
         e.bossPhase=phase;
         toast(phase===2?'终末核心进入第二阶段':'终末核心进入最终阶段');
         burst(e.x,e.y-12,36,T.color,210);
+        for(let k=0;k<16;k++){
+          const a=k*(TAU/16);
+          G.bullets.push({x:e.x,y:e.y-18,vx:Math.cos(a)*pSpd*.92,vy:Math.sin(a)*pSpd*.92,
+            r:T.shoot.r,dmg:T.shoot.dmg*dm,life:3.6,t:0,color:'#ff8ec6',pierce:0,owner:'e',hit:[]});
+        }
       }
-      const sp=T.spd*slowMul*(phase===1?1.38:phase===2?1.16:1);
-      e.vx=lerp(e.vx,chaseX*sp,.055); e.vy=lerp(e.vy,chaseY*sp,.055);
-      if(!orderFlameActive) e.cool-=dt;
+      const sp=T.spd*eSpdMul*slowMul*(phase===1?1.42:phase===2?1.2:1);
+      e.vx=lerp(e.vx,chaseX*sp,.06); e.vy=lerp(e.vy,chaseY*sp,.06);
+      if(!orderFlameActive) e.cool-=dt*asMul*eRateMul;
       if(!orderFlameActive && e.cool<=0){
-        const count=phase===1?13:phase===2?9:T.shoot.burst;
-        const spread=phase===1?.14:phase===2?.20:.26;
-        e.cool=T.shoot.cd*(phase===1?.72:phase===2?.88:1);
+        const count=phase===1?15:phase===2?11:T.shoot.burst+2;
+        const spread=phase===1?.13:phase===2?.18:.22;
+        e.cool=T.shoot.cd*(phase===1?.68:phase===2?.84:1);
         const base=Math.atan2(dy,dx);
         for(let i=0;i<count;i++){
           const a=base+(i-(count-1)/2)*spread;
-          G.bullets.push({x:e.x,y:e.y-18,vx:Math.cos(a)*T.shoot.spd,vy:Math.sin(a)*T.shoot.spd,
-            r:T.shoot.r,dmg:T.shoot.dmg*(phase===1?1.12:1),life:3.6,t:0,color:T.color,pierce:0,owner:'e',hit:[]});
+          G.bullets.push({x:e.x,y:e.y-18,vx:Math.cos(a)*pSpd*(phase===1?1.12:1),vy:Math.sin(a)*pSpd*(phase===1?1.12:1),
+            r:T.shoot.r,dmg:T.shoot.dmg*dm*(phase===1?1.22:phase===2?1.1:1),life:3.6,t:0,color:T.color,pierce:0,owner:'e',hit:[]});
         }
       }
-      e.summonCd-=dt;
-      if(!orderFlameActive && phase<=2 && e.summonCd<=0 && G.enemies.length<10){
-        e.summonCd=phase===1?4.5:6.5;
-        spawnEnemy(pick(phase===1?['mirror','siphon','sentinel']:['mirror','sentinel']));
+      e.summonCd-=dt*eRateMul;
+      if(!orderFlameActive && phase<=2 && e.summonCd<=0 && G.enemies.length<13){
+        e.summonCd=phase===1?4.2:6.0;
+        spawnEnemy(pick(phase===1?['mirror','siphon','sentinel','brute']:['mirror','sentinel','siphon']));
       }
       $('#bossbar').classList.add('on');
       $('#boss-n').textContent=T.name;
       $('#boss-hp').style.transform=`scaleX(${clamp(e.hp/e.hpMax,0,1)})`;
     }
     if(e.type==='brute'){
-      e.chargeCd -= dt*(orderFlameActive ? .25 : 1);
+      e.chargeCd -= dt*eRateMul*(orderFlameActive ? .25 : 1);
       if(e.charging>0){ e.charging -= dt; }
-      else if(e.chargeCd<=0 && d<220){ e.charging = T.charge.dur; e.chargeCd = T.charge.cd; burst(e.x,e.y-8,10,'#ffd76b',120); }
+      else if(e.chargeCd<=0 && d<(220+eProg*45)){ e.charging = T.charge.dur; e.chargeCd = T.charge.cd; burst(e.x,e.y-8,10,'#ffd76b',120); }
     }
     const mv = Math.hypot(e.vx,e.vy)*dt;
     const steps = Math.max(1, Math.min(8, Math.ceil(mv/5)));
@@ -5020,10 +5301,10 @@ function updateEnemies(dt){
     e.y = clamp(e.y, 16, G.arena.h-12);
     if(d < e.r + p.r + 4 && e.touchCd<=0 && !(orderFlameActive && rangedEnemy) &&
        !blockLine(e.x, e.y-8, p.x, p.y-8)){
-      e.touchCd = .6;
-      const evaded = hurtPlayer(T.dmg * (e.type==='brute'&&e.charging>0 ? 1.4 : 1)) === false;
+      e.touchCd = .6 / (e.rateMul||1);
+      const evaded = hurtPlayer(T.dmg * (e.dmgMul||1) * (e.type==='brute'&&e.charging>0 ? (1.4 + (e.prog||0)*.2) : 1)) === false;
       if(!evaded){
-        if(e.type==='siphon' && !orderFlameActive) e.hp=Math.min(e.hpMax,e.hp+10);
+        if(e.type==='siphon' && !orderFlameActive) e.hp=Math.min(e.hpMax,e.hp+Math.round(10*(e.dmgMul||1)));
         const kb=120;
         if(p.pw.id==='blade' && (p.bladeArmor||0)>0){ /* 不屈圣刃霸体：免疫击退 */
           burst(p.x,p.y-8,4,'#ffd76b',60);
@@ -5072,6 +5353,10 @@ function updateBullets(dt){
         if(segmentCircleHit(oldX,oldY,b.x,b.y,e.x,e.y-8,e.r+b.r+2)){
           b.hit.push(e.id);
           let dmg=b.dmg;
+          if(b.dfThrow){
+            if(!b.firstHitDone){ b.firstHitDone=true; dmg*=1.5; }
+            e.slow = Math.max(e.slow, 1.5);
+          }
           if(p.pw.id==='void'){ p.hp=Math.min(p.hpMax, p.hp + dmg*((p.skillT>0||p.skill2T>0)?.30:.12)); }
           if(p.pw.id==='fate' && (p.skillT>0||p.skill2T>0)){
             const r=Math.random();
@@ -5239,6 +5524,15 @@ function updateHud(){
     passive.textContent=seg.join(' · ');
     passive.style.color=(p.bladeArmor||0)>0?'#ffd76b':p.pw.color;
     $('#b-skill-n').textContent=`${p.pw.skill.name}·${q.stage}段`;
+  } else if(p.pw.id==='df'){
+    passive.classList.remove('hidden');
+    const marks = p.dfMarks||0;
+    const seg = [marks>=3 ? '刺杀 3/3 · 技能已点亮（可额外释放1个）' : `刺杀印记 ${marks}/3`];
+    if((p.dfEmpHits||0)>0 && (p.dfEmpT||0)>0) seg.push(`双连暴击×${p.dfEmpHits}`);
+    if((p.shield||0)>0) seg.push(`盾 ${Math.ceil(p.shield)}`);
+    if((p.dfDrT||0)>0) seg.push(`暗杀减伤 ${p.dfDrT.toFixed(1)}s`);
+    passive.textContent = seg.join(' · ');
+    passive.style.color = marks>=3 ? '#ffd76b' : p.pw.color;
   } else { passive.classList.add('hidden'); }
   const fateTxt=fateHudText(), scrollTxt=scrollHudText();
   if(fateTxt || scrollTxt){
@@ -5278,14 +5572,20 @@ function updateHud(){
     s2Btn.classList.remove('ready'); s2.classList.remove('hidden');
     s2.textContent = s2cd < 1 ? `${Math.max(0,s2cd).toFixed(2)}` : `${Math.ceil(s2cd)}`;
   } else { s2.classList.add('hidden'); s2Btn.classList.add('ready'); }
-  if(p.pw.id==='blade'){                     /* 怒刃：E=不屈圣刃，按 CD 显示 */
-    if(p.blade3Cd>0){
+  if(isThreeSkillHero(p.pw.id)){             /* 怒刃/刀锋：L=三技能，按 CD 显示 */
+    const s3cd = p.pw.id==='df' ? (p.df3Cd||0) : (p.blade3Cd||0);
+    if(s3cd>0){
       ul.classList.remove('hidden');
-      ul.textContent = p.blade3Cd<1 ? `${p.blade3Cd.toFixed(2)}` : `${Math.ceil(p.blade3Cd)}`;
+      ul.textContent = s3cd<1 ? `${s3cd.toFixed(2)}` : `${Math.ceil(s3cd)}`;
       $('#b-ult').classList.remove('ready');
     } else { ul.classList.add('hidden'); $('#b-ult').classList.add('ready'); }
   } else if(p.ult<100){ ul.classList.remove('hidden'); ul.textContent = Math.floor(p.ult)+'%'; $('#b-ult').classList.remove('ready'); }
   else { ul.classList.add('hidden'); $('#b-ult').classList.add('ready'); }
+  const dfGlow = p.pw.id==='df' && (p.dfMarks||0)>=3;
+  for(const btn of [skillBtn, s2Btn, $('#b-ult')]){
+    btn.classList.toggle('df-glow', dfGlow);
+    if(dfGlow) btn.classList.add('ready');
+  }
 }
 let toastT=0;
 function toast(msg){
@@ -5505,7 +5805,7 @@ function buildMap(){
     const zone = L.parts===1 ? '单地图' : `${L.parts}图`;
     n.innerHTML=`<div class="dot"></div><div class="nm">${L.name}</div>`+
       `<div class="lv">${L.chapterShort} ${L.chIdx}/${L.chTotal} · ${zone}${L.finalBoss?' · 终极BOSS':L.boss?' · BOSS':''}</div>`;
-    if(isOpen) n.addEventListener('click', ()=>{ G.power=G.power||d.power; G.ult=G.ult||d.ult; if(G.power==='blade') G.ult=null; startLevel(L.id); });
+    if(isOpen) n.addEventListener('click', ()=>{ G.power=G.power||d.power; G.ult=G.ult||d.ult; if(isThreeSkillHero(G.power)) G.ult=null; startLevel(L.id); });
     canvas.appendChild(n);
   });
   $('#map-stat').textContent = `已修复 ${d.done.length} / ${LEVELS.length}`;
@@ -5514,7 +5814,7 @@ function buildMap(){
   $('#collapse-fill').style.width = G.collapse+'%';
   $('#collapse-val').textContent = Math.floor(G.collapse)+'%';
   $('#chip-power').textContent = '权能 · ' + (POWER_MAP[G.power]?.name || '—');
-  $('#chip-ult').textContent  = G.power==='blade' ? '大招 · 无（三技能制）' : ('大招 · ' + (ULT_MAP[G.ult]?.name || '—'));
+  $('#chip-ult').textContent  = isThreeSkillHero(G.power) ? '大招 · 三技能制（M/K/L）' : ('大招 · ' + (ULT_MAP[G.ult]?.name || '—'));
   const nextIndex=LEVELS.findIndex(L=>!d.done.includes(L.id));
   const focus=LEVELS[nextIndex<0?LEVELS.length-1:nextIndex];
   const focusY=(focus.y/100)*canvas.clientHeight;
@@ -5546,7 +5846,7 @@ function setupUI(){
       Save.save();
     }
     G.power=d.power; G.ult=d.ult||ULTS[0].id; G.collapse=d.collapse||20;
-    if(G.power==='blade') G.ult=null;        /* 怒刃：无大招 */
+    if(isThreeSkillHero(G.power)) G.ult=null; /* 三技能英雄：无通用大招 */
     syncAccent(); buildMap(); showScreen('map');
   });
   $('#btn-power-back').addEventListener('click', ()=>{
@@ -5558,7 +5858,7 @@ function setupUI(){
   $('#btn-power-next').addEventListener('click', ()=>{
     if(!G.power) return;
     Save.data.power=G.power;
-    if(G.power==='blade'){                    /* 怒刃：无大招，跳过大招选择直接进世界地图 */
+    if(isThreeSkillHero(G.power)){            /* 三技能英雄：跳过通用大招选择直接进世界地图 */
       G.ult=null; Save.data.ult=null; Save.save();
       if(powerReturnToMap){ powerReturnToMap=false; powerBeforeMapChange=null; syncAccent(); buildMap(); showScreen('map'); return; }
       if(!Save.data.done || !Save.data.done.length) Save.data.collapse=G.collapse;
@@ -5604,8 +5904,11 @@ function setupUI(){
     $('#btn-ult-next').textContent='确 认 更 换';
     buildUltCards(); showScreen('ult');
   });
+  let _resetConfirmAt=0;
   $('#btn-reset').addEventListener('click', ()=>{
-    if(confirm('确定重置存档？所有已修复的故障点将重新出现。')){ Save.reset(); G.power=null; G.ult=null; G.collapse=20; showScreen('title'); }
+    const now=Date.now();
+    if(now-_resetConfirmAt<4000){ _resetConfirmAt=0; Save.reset(); G.power=null; G.ult=null; G.collapse=20; showScreen('title'); toast('存档已重置'); }
+    else { _resetConfirmAt=now; toast('再次点击确认重置存档（4秒内有效）'); }
   });
   $('#btn-res-map').addEventListener('click', ()=>{ G.running=false; buildMap(); showScreen('map'); });
   $('#btn-res-again').addEventListener('click', ()=>{
@@ -5675,11 +5978,14 @@ function setupUI(){
   $('#dbg-collapse').addEventListener('click', ()=>{ G.collapse=0; Save.data.collapse=0; Save.save(); updateDebugPanel(); toast('崩解度已归零'); });
   $('#dbg-unlock').addEventListener('click', ()=>{ adminUnlockAll(); updateDebugPanel(); });
   $('#dbg-audit').addEventListener('click', ()=>{ const a=devAudit(); updateDebugPanel(); toast(a.ok?'开发者 · 校验通过 · 0 项异常':'开发者 · 异常 '+a.issues.length+' 项：'+a.issues.join(' / ')); });
+  let _dbgResetConfirmAt=0;
   $('#dbg-reset').addEventListener('click', ()=>{
-    if(confirm('清空存档？权能、进度与成绩会重置。')){
+    const now=Date.now();
+    if(now-_dbgResetConfirmAt<4000){
+      _dbgResetConfirmAt=0;
       Save.reset(); G.power=null; G.ult=null; G.collapse=20; G.running=false;
-      updateDebugPanel(); showScreen('title');
-    }
+      updateDebugPanel(); showScreen('title'); toast('存档已清空');
+    } else { _dbgResetConfirmAt=now; toast('再次点击确认清空存档（4秒内有效）'); }
   });
   $('#dbg-equip-gale').addEventListener('click', ()=>{
     Admin.gale=!Admin.gale; adminSave(); syncDevUI(); updateDebugPanel();
