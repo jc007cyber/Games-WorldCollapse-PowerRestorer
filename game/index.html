@@ -607,9 +607,9 @@ const POWERS = [
     skill:{ name:'半月斩', duration:0, cooldown:6,
       desc:'拔刀横斩大范围敌人造成高额爆发伤害（每多命中1个敌人伤害+25%，并在命中目标周身生成刀影追加55%二次斩击）；释放即获高额护盾与衰减移速加成。三技能制（M/K/L）。' },
     skill2:{ name:'掷刀术', duration:4.5, cooldown:6,
-      desc:'向前掷出高伤穿透刀影并减速1.5秒，首个命中目标伤害+50%；释放后获得3次极高攻速的双连必暴强化普攻（暴击1.85倍+85%二段追斩，可叠加）。' },
+      desc:'核心主输出技能！向前掷出超高额穿透刀影并减速1.5秒，首个命中目标伤害+50%；释放后获得3次极高攻速的双连必暴强化普攻（每刀2.6倍必暴+100%二段追斩，可叠加）。' },
     skill3:{ name:'暗杀术', duration:4, cooldown:9,
-      desc:'远距瞬移锁定残血目标（期间无敌），造成高额斩杀伤害（附带20%已损生命额外伤害，重复标记改为35%已损生命真实伤害）并溅射周围敌人；施加4秒标记期间享25%减伤与全目标35%吸血，普攻命中标记目标减一二技能冷却1秒，普攻命中所有目标降5%攻速；标记期间击杀立即重置大招冷却。' },
+      desc:'远距瞬移锁定残血目标（期间无敌），造成高额突进伤害（若目标已被标记，额外附带15%已损生命真实伤害），同时对周围敌人造成75%范围顺劈；施加4秒标记期间享25%减伤与全目标35%吸血，普攻命中标记目标减一二技能冷却1秒，普攻命中所有目标降5%攻速；标记期间击杀立即重置全技能冷却。无冲刺与格挡。' },
     brief:'刺客 · 印记刷新 · 暗杀收割' }
 ];
 const isThreeSkillHero = id => id==='blade' || id==='df';
@@ -3193,7 +3193,7 @@ function startLevel(id){
       ? (G.orderNextAnnihilation ? '秩序焚灭' : '秩序审判')
       : (ULT_MAP[G.ult] ? ULT_MAP[G.ult].name : '大招');
   }
-  $('#b-dash').classList.toggle('hidden', G.power==='blade');           /* 怒刃无冲刺键，刀锋保留冲刺 */
+  $('#b-dash').classList.toggle('hidden', _is3Skill);                   /* 怒刃/刀锋：无冲刺键 */
   $('#b-ult').classList.toggle('ult', !_is3Skill);                      /* L 按三技能冷却样式显示 */
   $('#hud-en').closest('.bar').classList.toggle('hidden', _is3Skill);   /* 三技能制无通用大招能量条 */
   showScreen('battle');
@@ -3385,9 +3385,11 @@ function damageEnemy(e, dmg, opt){
       p.dfMarks = Math.min(3, prev + 2);      /* 击杀任意敌方目标获得2层印记，上限3层 */
       if(prev < 3 && p.dfMarks >= 3) toast('刺杀印记已满 · 技能已点亮，可额外释放1个');
       if((e.dfMarkT||0)>0){
+        p.skillCd = 0;
+        if(p.s2) p.s2.cd = 0;
         p.df3Cd = 0;
-        burst(e.x, e.y-8, 22, '#ff5eb8', 180);
-        toast('暗杀成功 · 暗杀术冷却已重置');
+        burst(e.x, e.y-8, 26, '#ff5eb8', 200);
+        toast('暗杀成功 · 全技能冷却已重置');
       }
     }
     G.player.ult = clamp(G.player.ult + (T.boss?40:7), 0, 100);
@@ -3597,7 +3599,7 @@ function doAttack(p){
   let dmg = A.dmg * HERO_BALANCE.damageMul * galeMul * (P.id==='fate' ? fateMul() : 1);
   if(dfEmpActive){
     p.dfEmpHits = Math.max(0, p.dfEmpHits - 1);
-    dmg *= 1.85;                              /* 掷刀术强化普攻：高额必暴 */
+    dmg *= 2.6;                               /* 掷刀术强化普攻：核心最高爆发必暴 */
   }
   if(P.id==='karma') dmg *= (1 + p.karma*0.02) * (p.skillT>0 ? 1.6 : 1);
   if(P.id==='space') dmg *= 1.5;
@@ -3629,7 +3631,7 @@ function doAttack(p){
       if(P.id==='df'){
         if(dfEmpActive && !e.dead){
           /* 掷刀术强化双连击第二刀（必定暴击） */
-          damageEnemy(e, dmg * .85, {big:true});
+          damageEnemy(e, dmg, {big:true});
           G.slashes.push({x:e.x, y:e.y-8, a:ea+.6, arc:1.2, r:e.r+14, t:0, dur:.18, color:'#ffe0f5'});
         }
         e.dfAsSlowT = Math.max(e.dfAsSlowT||0, 4.0); /* 普攻命中所有目标：降低目标5%攻速（4秒） */
@@ -3713,7 +3715,7 @@ function rollFate(p, dmg){
   G.fateBoom = true; return dmg*1.5;
 }
 function tryDash(p){
-  if(p.pw.id==='blade') return;            /* 怒刃：无冲刺 */
+  if(isThreeSkillHero(p.pw.id)) return;   /* 怒刃/刀锋：无冲刺 */
   if(p.dashCd>0 || p.dashT>0) return;
   const I=Input;
   let dx = I.move.x, dy = I.move.y;
@@ -3990,19 +3992,18 @@ function tryDfS3(p){
   p.dfDrT = 4.0;                              /* 标记期间受到伤害降低25% */
   const alreadyMarked = (target.dfMarkT||0) > 0;
   target.dfMarkT = 4.0;
-  const lostBefore = Math.max(0, target.hpMax - target.hp);
-  const dmg = 220 * HERO_BALANCE.damageMul + (alreadyMarked ? 0 : lostBefore * 0.20);
-  damageEnemy(target, dmg, {big:true});
+  const baseUlt = 480 * HERO_BALANCE.damageMul;
+  damageEnemy(target, baseUlt, {big:true});
   if(alreadyMarked && !target.dead){
     const lostHp = Math.max(0, target.hpMax - target.hp);
-    const execTrue = lostHp * 0.35;           /* 重复标记：35%已损生命真实斩杀 */
+    const execTrue = lostHp * 0.15;
     if(execTrue > 1) damageEnemy(target, execTrue, {trueDmg:true, big:true});
   }
   /* 落地暗影顺劈：一人残血，周围全队遭殃 */
   for(const o of G.enemies){
     if(o===target || o.dead || o.hp<=0) continue;
-    if(dist2(o.x, o.y-8, target.x, target.y-8) <= (68+o.r)*(68+o.r)){
-      damageEnemy(o, 220 * HERO_BALANCE.damageMul * 0.60, {big:true});
+    if(dist2(o.x, o.y-8, target.x, target.y-8) <= (80+o.r)*(80+o.r)){
+      damageEnemy(o, baseUlt * 0.75, {big:true});
     }
   }
   G.slashes.push({x:target.x, y:target.y-8, a:ang, arc:TAU, r:target.r+26, t:0, dur:.30, color:'#ff5eb8'});
@@ -4427,11 +4428,11 @@ const SKILL2 = {
     desc:'向前掷出穿透刀影并减速，首目标额外+50%伤害；释放后获得3次高攻速双连暴击强化普攻。',
     first(p,s){
       const ang = p.aimAng;
-      const dmg = 125 * HERO_BALANCE.damageMul;
+      const dmg = 420 * HERO_BALANCE.damageMul;
       G.bullets.push({
         x:p.x+Math.cos(ang)*12, y:p.y-8+Math.sin(ang)*12,
-        vx:Math.cos(ang)*480, vy:Math.sin(ang)*480,
-        r:8, dmg, life:.80, t:0, color:'#ff5eb8', pierce:99,
+        vx:Math.cos(ang)*520, vy:Math.sin(ang)*520,
+        r:10, dmg, life:.82, t:0, color:'#ff5eb8', pierce:99,
         owner:'p', hit:[], wallPierce:false, dfThrow:true, firstHitDone:false
       });
       p.dfEmpHits = Math.min(6, (p.dfEmpHits||0) + 3);
@@ -4576,7 +4577,7 @@ function skillLearned(id){ return (Save.data.skills||[]).indexOf(id)>=0; }
 function freshGuard(){ return {bar:100,pose:0,exhaust:0}; }
 function guardState(p){ return p.guard||(p.guard=freshGuard()); }
 function tryGuard(p){
-  if(!skillLearned('k_guard')||p.pw.id==='blade') return;
+  if(!skillLearned('k_guard')||isThreeSkillHero(p.pw.id)) return;
   const g=guardState(p);
   if(g.exhaust>0 || g.bar<25) return;
   g.bar-=25; g.pose=.45;
@@ -4584,7 +4585,7 @@ function tryGuard(p){
   G.slashes.push({x:p.x,y:p.y-8,a:0,arc:TAU,r:26,t:0,dur:.22,color:'#ffd76b'});
 }
 function updateGuard(p,dt){
-  if(!skillLearned('k_guard')||p.pw.id==='blade') return;
+  if(!skillLearned('k_guard')||isThreeSkillHero(p.pw.id)) return;
   const g=guardState(p);
   g.pose=Math.max(0,g.pose-dt);
   if(g.exhaust>0){ g.exhaust=Math.max(0,g.exhaust-dt); if(g.exhaust===0) g.bar=Math.max(g.bar,25); }
@@ -5030,7 +5031,7 @@ function updateBattle(dt){
   } else p.arcGhost = Math.max(0, (p.arcGhost||0) - dt);
   p.hitShake = Math.max(0, (p.hitShake||0) - dt*26);
   if(I.guardReq){ I.guardReq=false; tryGuard(p); }
-  if(I.dashReq){ I.dashReq=false; if(p.pw.id!=='blade') tryDash(p); }
+  if(I.dashReq){ I.dashReq=false; if(!isThreeSkillHero(p.pw.id)) tryDash(p); }
   if(I.skillReq){ I.skillReq=false; trySkill(p); }
   if(I.skill2Req){ I.skill2Req=false; trySkill2(p); }
   if(I.ultReq){ I.ultReq=false; if(p.pw.id==='blade') tryBlade3(p); else if(p.pw.id==='df') tryDfS3(p); else tryUlt(p); }
@@ -5552,7 +5553,7 @@ function updateHud(){
     const pct = Math.floor((1 - G.core.hp/G.core.max)*100);
     $('#hud-wave').textContent = `修复故障核心 ${pct}%`;
   }
-  $('#b-guard').classList.toggle('hidden', !skillLearned('k_guard')||(G.player&&G.player.pw.id==='blade'));
+  $('#b-guard').classList.toggle('hidden', !skillLearned('k_guard')||(G.player&&isThreeSkillHero(G.player.pw.id)));
   const skillBtn=$('#b-skill'), sk=$('#b-skill-cd'),
         s2Btn=$('#b-skill2'), s2=$('#b-skill2-cd'), ul=$('#b-ult-cd');
   if(p.skillCd>0){
