@@ -188,6 +188,29 @@ text-shadow:0 3px 0 #000,0 0 22px var(--accent-soft)}
 .pbtn.ready{animation:rdy 1.4s infinite}
 .pbtn.df-glow{border-color:#ffd76b!important;box-shadow:0 0 16px rgba(255,215,107,.9),inset 0 0 10px rgba(255,215,107,.45)!important;animation:rdy 1s infinite}
 .pbtn.df-glow .cd{background:rgba(4,4,10,.22);color:#ffd76b;font-size:10px;align-items:flex-end;padding-bottom:4px}
+.eq-slots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.eq-slot{border:2px solid #352b54;background:#100d1c;padding:6px 4px;text-align:center;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:border-color .15s,transform .1s}
+.eq-slot.filled{border-color:#ffd76b;background:#1a142a}
+.eq-slot:hover{border-color:#ff8fd4}
+.eq-slot .ic{font-size:16px;line-height:1}
+.eq-slot .nm{font-size:10px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.eq-slot .sub{font-size:9px;color:#ffd76b}
+.eq-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.eq-tab{border:2px solid #2e2646;background:#120f20;color:#b8b2cf;padding:4px 10px;font-size:11px;cursor:pointer}
+.eq-tab.on{border-color:#ffd76b;color:#ffd76b;background:#221b36}
+.eq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;margin-top:8px}
+.eq-card{border:2px solid #2e2646;background:#120f20;padding:8px 10px;display:flex;flex-direction:column;gap:4px;cursor:pointer;transition:border-color .15s,background .15s}
+.eq-card:hover{border-color:#ffd76b;background:#1a1530}
+.eq-card.owned{border-color:#58e08a}
+.eq-card .hd{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.eq-card .nm{font-size:12px;font-weight:700;color:#fff}
+.eq-card .cost{font-size:11px;color:#ffd76b;font-weight:700}
+.eq-card .st{font-size:10px;color:#9fe8ff;line-height:1.4}
+.eq-card .ps{font-size:10px;color:#c9b8e8;line-height:1.35}
+.eq-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.eq-stat{font-size:10px;padding:2px 7px;border:1px solid #352b54;background:#0f0c1a;color:#e8e2ff}
+.hud-eq{pointer-events:auto;border:2px solid #ffd76b;background:rgba(20,16,34,.88);color:#ffd76b;font-size:10px;padding:4px 8px;cursor:pointer;display:flex;align-items:center;gap:4px;letter-spacing:.06em;white-space:nowrap}
+.hud-eq:hover{background:rgba(45,35,70,.95)}
 @keyframes rdy{0%,100%{box-shadow:0 0 0 rgba(255,215,107,0)}50%{box-shadow:0 0 22px rgba(255,215,107,.5)}}
 #stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
   border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);pointer-events:none;display:none}
@@ -326,6 +349,30 @@ text-shadow:0 3px 0 #000,0 0 22px var(--accent-soft)}
         <div class="skill-desc" id="shop-owned">—</div>
       </div>
     </section>
+    <section class="screen hidden" id="scr-equip">
+      <div class="topbar">
+        <div class="sect-h" style="margin:0">王 者 装 备 商 店<small>六神装出装 · 局内外随时买装（快捷键 B）</small></div>
+        <div style="display:flex;gap:6px">
+          <button class="pxbtn ghost" id="btn-equip-rec" style="padding:.45em .7em;font-size:clamp(9px,2.1vmin,12px)">推荐出装</button>
+          <button class="pxbtn ghost" id="btn-equip-back" style="padding:.45em .7em;font-size:clamp(9px,2.1vmin,12px)">返 回</button>
+        </div>
+      </div>
+      <div class="detail">
+        <div class="detail-title">六 格 装 备 栏（点击槽位 60% 原价出售） <span class="chip" id="equip-wallet">0 G</span></div>
+        <div class="eq-slots" id="equip-slots"></div>
+        <div class="eq-stats" id="equip-stats"></div>
+      </div>
+      <div class="detail">
+        <div class="detail-title">装 备 货 架</div>
+        <div class="eq-tabs" id="equip-tabs">
+          <button class="eq-tab on" data-cat="all">全部</button>
+          <button class="eq-tab" data-cat="atk">攻击</button>
+          <button class="eq-tab" data-cat="move">移动/打野</button>
+          <button class="eq-tab" data-cat="def">防御/保命</button>
+        </div>
+        <div class="eq-grid" id="equip-grid"></div>
+      </div>
+    </section>
     <section class="screen hidden" id="scr-settings">
       <div class="topbar">
         <div class="sect-h" style="margin:0">设 置<small>局内可调 · 管理员模式与卷轴</small></div>
@@ -371,6 +418,7 @@ text-shadow:0 3px 0 #000,0 0 22px var(--accent-soft)}
       <div class="topbar">
         <div class="sect-h" style="margin:0">世界故障图<small id="map-sub">点击故障点进入修复作战</small></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:65%">
+          <button class="pxbtn primary" id="btn-map-equip" style="padding:.45em .7em;font-size:clamp(9px,2.1vmin,12px);white-space:nowrap">装 备</button>
           <button class="pxbtn ghost" id="btn-map-settings" style="padding:.45em .7em;font-size:clamp(9px,2.1vmin,12px);white-space:nowrap">设 置</button>
           <button class="pxbtn ghost" id="btn-change-power" style="padding:.45em .7em;font-size:clamp(9px,2.1vmin,12px);white-space:nowrap">更换英雄</button>
           <button class="pxbtn ghost" id="btn-change-ult" style="padding:.45em .7em;font-size:clamp(9px,2.1vmin,12px);white-space:nowrap">更换大招</button>
@@ -402,6 +450,7 @@ text-shadow:0 3px 0 #000,0 0 22px var(--accent-soft)}
           <div class="bar" style="height:10px;margin:0"><i id="hud-collapse" style="width:20%"></i></div>
           <span class="val" id="hud-collapse-v" style="font-size:10px;min-width:3.2em">20%</span>
         </div>
+        <button class="hud-eq" id="btn-hud-equip">⚔ 装备 · <span id="hud-coins">0</span>G</button>
         <div class="pause" id="btn-pause">| |</div>
       </div>
       <div class="vitals">
@@ -613,6 +662,99 @@ const POWERS = [
     brief:'刺客 · 印记刷新 · 暗杀收割' }
 ];
 const isThreeSkillHero = id => id==='blade' || id==='df';
+/* ===== 王者荣耀六神装装备系统 ===== */
+const EQUIP_ITEMS = [
+  { id:'jungle', name:'贪婪之噬', icon:'🗡️', cat:'move', cost:450,
+    stats:{ dmg:.18, cdr:.10, spd:.08, killGold:10 },
+    statTxt:'伤害+18% · 冷却+10% · 移速+8%', passive:'打野赏金：每次击杀额外获得 10 金币' },
+  { id:'boots_res', name:'抵抗之靴', icon:'🥾', cat:'move', cost:260,
+    stats:{ spd:.16, hp:45, dr:.10 },
+    statTxt:'移速+16% · 生命+45 · 减伤+10%', passive:'韧性：提高战场容错与追击机动' },
+  { id:'boots_atk', name:'急速战靴', icon:'⚡', cat:'move', cost:260,
+    stats:{ spd:.16, atkSpd:.22 },
+    statTxt:'移速+16% · 攻速+22%', passive:'神速：大幅加快普攻与连斩节奏' },
+  { id:'axe', name:'暗影战斧', icon:'🪓', cat:'atk', cost:650,
+    stats:{ dmg:.22, hp:80, cdr:.15, pen:.25 },
+    statTxt:'伤害+22% · 生命+80 · 冷却+15% · 穿透+25%', passive:'切割：刺客核心起手装，兼顾穿透与减CD' },
+  { id:'ie', name:'无尽战刃', icon:'⚔️', cat:'atk', cost:720,
+    stats:{ dmg:.28, crit:.25, critDmg:.40 },
+    statTxt:'伤害+28% · 暴击+25% · 暴伤+40%', passive:'无尽：暴击伤害大幅飙升（强化必暴同步受益）' },
+  { id:'trinity', name:'宗师之力', icon:'🔱', cat:'atk', cost:700,
+    stats:{ dmg:.20, hp:65, crit:.15, zongshi:true },
+    statTxt:'伤害+20% · 生命+65 · 暴击+15%', passive:'强击：释放技能后下一次普攻伤害 +50% 并短暂加速' },
+  { id:'pojun', name:'破军', icon:'🩸', cat:'atk', cost:950,
+    stats:{ dmg:.42, pojun:true },
+    statTxt:'伤害+42%', passive:'破军：对生命值低于 50% 的目标额外造成 +30% 伤害' },
+  { id:'blood', name:'泣血之刃', icon:'🧛', cat:'atk', cost:580,
+    stats:{ dmg:.22, hp:50, lifesteal:.22 },
+    statTxt:'伤害+22% · 生命+50 · 吸血+22%', passive:'嗜血：所有伤害按 22% 转化为自身生命回复' },
+  { id:'pen_hammer', name:'碎星锤', icon:'🔨', cat:'atk', cost:680,
+    stats:{ dmg:.20, cdr:.10, pen:.40 },
+    statTxt:'伤害+20% · 冷却+10% · 穿透+40%', passive:'破甲：专切高护甲精英与终极 Boss' },
+  { id:'sky', name:'纯净苍穹', icon:'🛡️', cat:'def', cost:750,
+    stats:{ dmg:.22, hp:75, cdr:.10, dr:.20 },
+    statTxt:'伤害+22% · 生命+75 · 冷却+10% · 减伤+20%', passive:'驱散：常驻高额减伤，硬抗 Boss 弹幕' },
+  { id:'mingdao', name:'名刀·司命', icon:'🌙', cat:'def', cost:820,
+    stats:{ dmg:.18, cdr:.08, mingdao:true },
+    statTxt:'伤害+18% · 冷却+8%', passive:'暗幕：受到致命伤时免疫死亡并无敌 1.2 秒（冷却 45s）' },
+  { id:'revive', name:'贤者的庇护', icon:'✨', cat:'def', cost:920,
+    stats:{ hp:140, dr:.15, revive:true },
+    statTxt:'生命+140 · 减伤+15%', passive:'复生：阵亡后原地复活并恢复 65% 生命 + 1.5s 无敌（每局 2 次）' }
+];
+const EQUIP_MAP = Object.fromEntries(EQUIP_ITEMS.map(x=>[x.id,x]));
+const DF_RECOMMENDED = ['jungle','boots_res','axe','pojun','sky','mingdao'];
+function getEquipped(){
+  if(!Array.isArray(Save.data.equip)) Save.data.equip = [];
+  Save.data.equip = Save.data.equip.filter(id=>!!EQUIP_MAP[id]).slice(0,6);
+  return Save.data.equip;
+}
+function computeEquipFx(){
+  const list = getEquipped();
+  const fx = { hp:0, dmgMul:1, atkSpd:0, cdr:0, spd:0, pen:0, crit:0, critDmg:0, lifesteal:0, dr:0,
+    killGold:0, zongshi:false, pojun:false, mingdao:false, revive:false };
+  const seenUnique = new Set();
+  for(const id of list){
+    const it = EQUIP_MAP[id]; if(!it) continue;
+    const s = it.stats;
+    fx.hp += s.hp||0;
+    fx.dmgMul += s.dmg||0;
+    fx.atkSpd += s.atkSpd||0;
+    fx.cdr += s.cdr||0;
+    fx.spd += s.spd||0;
+    fx.lifesteal += s.lifesteal||0;
+    fx.crit += s.crit||0;
+    if(!seenUnique.has(id)){
+      seenUnique.add(id);
+      fx.pen += s.pen||0;
+      fx.critDmg += s.critDmg||0;
+      fx.dr += s.dr||0;
+      fx.killGold += s.killGold||0;
+      if(s.zongshi) fx.zongshi = true;
+      if(s.pojun) fx.pojun = true;
+      if(s.mingdao) fx.mingdao = true;
+      if(s.revive) fx.revive = true;
+    }
+  }
+  fx.cdr = Math.min(.40, fx.cdr);             /* 复刻王者：冷却缩减上限 40% */
+  fx.pen = Math.min(.85, fx.pen);
+  fx.crit = Math.min(1, fx.crit);
+  fx.dr = Math.min(.55, fx.dr);
+  fx.atkCdMul = 1 / (1 + fx.atkSpd);
+  fx.cdMul = 1 - fx.cdr;
+  fx.spdMul = 1 + fx.spd;
+  return fx;
+}
+function syncPlayerEquipStats(p){
+  if(!p) return;
+  const fx = computeEquipFx();
+  const prevMax = p.hpMax || (p.pw.hp||HERO_BALANCE.hp);
+  const baseHp = p.pw.hp || HERO_BALANCE.hp;
+  const newMax = Math.round(baseHp + fx.hp);
+  p.equipFx = fx;
+  p.hpMax = newMax;
+  if(newMax > prevMax) p.hp = Math.min(newMax, p.hp + (newMax - prevMax));
+  else p.hp = Math.min(newMax, p.hp);
+}
 const POWER_MAP = Object.fromEntries(POWERS.map(p=>[p.id,p]));
 /* ===== 射程系统：近战=斩击半径，远程=弹体飞行距离；圈/数值/判定/反馈统一真源 ===== */
 function heroRange(P){
@@ -966,10 +1108,10 @@ const ETYPES = {
 };
 const SAVE_KEY = 'collapse_world_save_v1';
 const Save = {
-  data:{ power:null, ult:null, done:[], collapse:20, best:{}, coins:300, gems:6, shop:null },
+  data:{ power:null, ult:null, done:[], collapse:20, best:{}, coins:300, gems:6, shop:null, equip:[] },
   load(){ try{ const s=localStorage.getItem(SAVE_KEY); if(s) Object.assign(this.data, JSON.parse(s)); }catch(e){ window.__saveErr='load: '+e.message; console.error('[存档]读取失败',e); } return this.data; },
   save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); }catch(e){ window.__saveErr='save: '+e.message; console.error('[存档]写入失败',e); toast('存档写入失败：'+e.name); } },
-  reset(){ this.data={power:null,ult:null,done:[],collapse:20,best:{},scrolls:[],skills:[],coins:300,gems:6,shop:null}; this.save();
+  reset(){ this.data={power:null,ult:null,done:[],collapse:20,best:{},scrolls:[],skills:[],coins:300,gems:6,shop:null,equip:[]}; this.save();
     /* 参考 2395-2396：开发者模式开启时，重置存档后立刻补齐解锁 */
     if(typeof ensureDevUnlock==='function') ensureDevUnlock(false); }
 };
@@ -3156,7 +3298,8 @@ function makePlayer(pwId){
     pw:P, atkCount:0, roll:0, aimAng:0, atkAng:0, tgt:null, lockFx:0, turnBoost:0,
     trail:[], trailT:0, dustT:0, hitShake:0, arcGhost:0,
     bladeQ:{stage:1, unlockT:0, charging:0}, lunge:null, bladeLightning:0, bladeArmor:0, blade3Cd:0,
-    dfMarks:0, dfShieldAmt:0, dfShieldT:0, dfHasteT:0, dfEmpHits:0, dfEmpT:0, dfEmpStacks:0, dfDrT:0, df3Cd:0 };
+    dfMarks:0, dfShieldAmt:0, dfShieldT:0, dfHasteT:0, dfEmpHits:0, dfEmpT:0, dfEmpStacks:0, dfDrT:0, df3Cd:0,
+    equipFx:computeEquipFx(), zongshiT:0, mingdaoCd:0, revivesLeft:2 };
 }
 function startLevel(id){
   const L = LEVEL_MAP[id]; if(!L) return;
@@ -3165,6 +3308,7 @@ function startLevel(id){
   G.partCount = L.parts; G.part = 0; G.map = null; G.transit = null;
   G.waveInPart = 0; G.wave = 0; G.key = null;
   G.player = makePlayer(G.power);
+  syncPlayerEquipStats(G.player); G.player.hp = G.player.hpMax;
   G.kills=0; G.elapsed=0;
   G.orderEclipseT=0; G.orderEclipseBurnT=0;
   if(G.ult==='u_order' && G.orderNextAnnihilation===null){
@@ -3345,8 +3489,13 @@ function damageEnemy(e, dmg, opt){
   const T = ETYPES[e.type];
   // Space Power + Time's End: double damage from all player-owned hits.
   // Apply once at the central damage entry point, after existing attack bonuses.
+  const eq = G.player && G.player.equipFx ? G.player.equipFx : null;
   let d = dmg * (spaceTimeDamageBonusActive() ? 2 : 1) *
-    (karmaSkillDamageBonusActive() ? 2 : 1);
+    (karmaSkillDamageBonusActive() ? 2 : 1) * (eq ? eq.dmgMul : 1);
+  if(eq && eq.pojun && e.hp / (e.hpMax||1) < 0.5) d *= 1.30; /* 破军：目标低于50%血量增伤30% */
+  if(eq && !opt.silent && !opt.noCrit && eq.crit>0 && Math.random()<eq.crit){
+    d *= (1.5 + (eq.critDmg||0));
+  }
   if(!opt.silent && G.player && G.player.pw.id==='blade'){
     d *= 1.3;                               /* 怒刃被动：30%双穿折算增伤（刺客） */
     if((G.player.bladeArmor||0)>0) d *= 3;  /* 不屈圣刃期间：伤害+200% */
@@ -3362,12 +3511,17 @@ function damageEnemy(e, dmg, opt){
   for(const z of G.zones) if(z.kind==='order' && dist2(e.x,e.y,z.x,z.y) < z.r*z.r) d *= 1.3;
   const totalArmor = Math.min(.55, (T.armor||0) + (e.armorBonus||0));
   if(totalArmor>0 && !opt.trueDmg){
-    const pen=(G.player&&G.player.pw.id==='blade')?0.7:(G.player&&G.player.pw.id==='df')?0.65:1;
+    const basePen=(G.player&&G.player.pw.id==='blade')?0.30:(G.player&&G.player.pw.id==='df')?0.35:0;
+    const eqPen=eq ? (eq.pen||0) : 0;
+    const pen = Math.max(.15, 1 - Math.min(.85, basePen + eqPen));
     d *= (1 - totalArmor*pen);
   }
   e.hp -= d; e.hurt = .12;
   if(G.player && G.player.pw.id==='df' && ((G.player.dfDrT||0)>0 || (e.dfMarkT||0)>0) && d>0){
     healPlayer(d * 0.35);                     /* 刀锋·暗杀术标记期间：对所有目标造成伤害的35%转化为回复 */
+  }
+  if(eq && eq.lifesteal>0 && d>0 && !opt.silent){
+    healPlayer(d * eq.lifesteal);             /* 装备物理吸血（如泣血之刃） */
   }
   if(!opt.silent && G.player && G.player.pw.id==='fate'){
     const fx=G.player.cardFx;
@@ -3392,6 +3546,9 @@ function damageEnemy(e, dmg, opt){
         toast('暗杀成功 · 全技能冷却已重置');
       }
     }
+    const isEliteKill = ['brute','mirror','siphon','sentinel'].includes(e.type);
+    const killCoin = (T.boss ? 150 : isEliteKill ? 35 : 12) + (eq ? (eq.killGold||0) : 0);
+    Save.data.coins = (Save.data.coins||0) + killCoin;
     G.player.ult = clamp(G.player.ult + (T.boss?40:7), 0, 100);
     burst(e.x, e.y-8, T.boss?60:18, T.color, T.boss?260:170);
     if(T.boss){ G.shake=16; flash('#fff',.5); }
@@ -3491,19 +3648,43 @@ function hurtPlayer(dmg){
   if(pNow && pNow.pw.id==='df' && (pNow.dfDrT||0)>0){
     dmg *= .75;                               /* 刀锋·暗杀术标记期间减伤25% */
   }
+  if(pNow && pNow.equipFx && pNow.equipFx.dr>0){
+    dmg *= (1 - pNow.equipFx.dr);             /* 装备减伤（抵抗靴/纯净苍穹/复活甲） */
+  }
   if(pNow && pNow.shield>0){ const a=Math.min(pNow.shield,dmg); pNow.shield-=a; dmg-=a; if(dmg<=0) return false; }
   const p=G.player;
   if(p.inv>0 || p.dashT>0) return;
   if(p.pw.id==='space' && Math.random()<spaceDodgeChance()){
-    // Return false specifically for space evasion, so contact knockback
-    // and siphon life-steal are also suppressed for this avoided hit.
     burst(p.x,p.y-8,8,p.pw.color,80);
+    return false;
+  }
+  /* 名刀·司命：免疫致命伤害并无敌 1.2 秒 */
+  if(p.hp - dmg <= 0 && p.equipFx && p.equipFx.mingdao && (p.mingdaoCd||0)<=0){
+    p.mingdaoCd = 45;
+    p.hp = Math.max(1, p.hp);
+    p.inv = 1.2;
+    p.dfHasteT = Math.max(p.dfHasteT||0, 1.2);
+    burst(p.x, p.y-8, 22, '#ffd76b', 180);
+    flash('#ffd76b', .28);
+    toast('名刀·司命触发 · 免疫致命伤害 1.2s！');
     return false;
   }
   p.hp -= dmg; p.inv = .7; p.hurtFlash = .16; p.hitShake = 7;
   p.ult = clamp(p.ult + 4, 0, 100);
   G.shake = 10; flash('#ff2d55', .28);
-  if(p.hp<=0){ p.hp=0; endLevel(false); }
+  if(p.hp<=0){
+    /* 贤者的庇护（复活甲）：原地复活并恢复 65% 最大生命 + 1.5s 无敌 */
+    if(p.equipFx && p.equipFx.revive && (p.revivesLeft||0)>0){
+      p.revivesLeft--;
+      p.hp = Math.round(p.hpMax * 0.65);
+      p.inv = 1.5;
+      burst(p.x, p.y-8, 30, '#ffe9a8', 200);
+      flash('#ffe9a8', .38);
+      toast(`贤者的庇护触发 · 复生成功（剩余${p.revivesLeft}次）`);
+      return true;
+    }
+    p.hp=0; endLevel(false);
+  }
   return true;
 }
 function healPlayer(amount){
@@ -3594,12 +3775,18 @@ function doAttack(p){
     * (p.skillT>0 && P.id==='karma' ? .82 : 1)
     * (p.skill2T>0 && P.id==='war' ? .75 : 1)
     * dfAtkMul
+    * (p.equipFx ? p.equipFx.atkCdMul : 1)
     * (cfx ? cfx.atkMul : 1));
   p.swing = 1; p.atkCount++;
   let dmg = A.dmg * HERO_BALANCE.damageMul * galeMul * (P.id==='fate' ? fateMul() : 1);
   if(dfEmpActive){
     p.dfEmpHits = Math.max(0, p.dfEmpHits - 1);
-    dmg *= 2.6;                               /* 掷刀术强化普攻：核心最高爆发必暴 */
+    dmg *= (2.6 + (p.equipFx ? (p.equipFx.critDmg||0) : 0)); /* 掷刀术必暴同步吃无尽战刃暴伤 */
+  }
+  if((p.zongshiT||0)>0){
+    p.zongshiT = 0;
+    dmg *= 1.50;                              /* 宗师之力·强击：释放技能后下次普攻+50% */
+    burst(p.x, p.y-8, 8, '#ffd76b', 110);
   }
   if(P.id==='karma') dmg *= (1 + p.karma*0.02) * (p.skillT>0 ? 1.6 : 1);
   if(P.id==='space') dmg *= 1.5;
@@ -3744,7 +3931,8 @@ function trySkill(p){
   if(p.pw.id==='df') return tryDfS1(p);        /* 刀锋：半月斩 */
   if(p.skillCd>0) return;
   const P=p.pw, S=P.skill;
-  p.skillCd = S.cooldown; p.skillT = S.duration;
+  p.skillCd = S.cooldown * (p.equipFx ? p.equipFx.cdMul : 1); p.skillT = S.duration;
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   if(P.id==='time'){ G.stopDur = S.duration; G.stopIntro = 0.7; }
   toast(S.name);
   flash(P.color, .3);
@@ -3938,7 +4126,8 @@ function tryDfS1(p){
   const hasMark = (p.dfMarks||0)>=3;
   if(p.skillCd>0 && !hasMark) return;
   const free = dfConsumeMark(p);
-  if(!free) p.skillCd = p.pw.skill.cooldown;   /* 满印记额外释放：不改原CD，原有CD正常跑 */
+  if(!free) p.skillCd = p.pw.skill.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   const R = 96;
   const targets = G.enemies.filter(e=>!e.dead && e.hp>0 && dist2(e.x,e.y-8,p.x,p.y-8)<=(R+e.r)*(R+e.r));
   const multiMul = 1 + Math.min(8, Math.max(0, targets.length - 1)) * 0.25;
@@ -3977,7 +4166,8 @@ function tryDfS3(p){
   }
   if(!target){ toast('暗杀术 · 附近无目标'); return; }
   const free = dfConsumeMark(p);
-  if(!free) p.df3Cd = p.pw.skill3.cooldown;    /* 满印记额外释放：不改原CD，原有CD正常跑 */
+  if(!free) p.df3Cd = p.pw.skill3.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   const ox = p.x, oy = p.y;
   const ang = Math.atan2(target.y - oy, target.x - ox);
   const tx = clamp(target.x - Math.cos(ang)*(target.r+10), 16, G.arena.w-16);
@@ -4454,7 +4644,8 @@ function trySkill2(p){
   if(s.phase==='active' && !dfHasMark){ if(def.second) def.second(p,s); return; }
   if(s.cd>0 && !dfHasMark) return;
   const free = p.pw.id==='df' && dfConsumeMark(p);
-  if(!free) s.cd=def.cd;                       /* 满印记额外释放：不改原CD，原有CD正常跑 */
+  if(!free) s.cd=def.cd * (p.equipFx ? p.equipFx.cdMul : 1);
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   s.phase='active'; s.t=0; s.dur=def.dur; s.data=null; s.fx=null;
   def.first(p,s);
   if(!free) toast(def.name + (def.secondHint ? ' · 再按 K '+def.secondHint : ''));
@@ -4563,7 +4754,7 @@ const SKILL_MAP=Object.fromEntries(SKILL_DEFS.map(s=>[s.id,s]));
 function scrollFoes(x,y,r){ return G.enemies.filter(e=>!e.dead && dist2(e.x,e.y-8,x,y)<(r+e.r)*(r+e.r)); }
 function scrollHit(e,v){ damageEnemy(e,v,{big:true}); }
 function tryCastScroll(p,ang,base){
-  if(p.pw.id==='blade') return null;   /* 怒刃：除自身三技能外不触发任何卷轴招式 */
+  if(isThreeSkillHero(p.pw.id)) return null;   /* 怒刃/刀锋：除自身三技能外不触发任何卷轴招式 */
   const ids=Save.data.scrolls||[]; if(!ids.length) return null;
   const def=SCROLL_MAP[ids[0]]; if(!def) return null;
   if(G.time-(p.lastScrollT||-99)<SCROLL_MIN_GAP) return null;
@@ -4602,7 +4793,7 @@ function guardSuccess(p,dmg){
   return true;
 }
 function dashScrollSkill(p,dx,dy){
-  if(p.pw.id==='blade') return;
+  if(isThreeSkillHero(p.pw.id)) return;
   const base=p.pw.atk.dmg*HERO_BALANCE.damageMul;
   if(skillLearned('k_dashslash')){
     G.slashes.push({x:p.x,y:p.y-8,a:Math.atan2(dy,dx),arc:2.2,r:78,t:0,dur:.30,color:'#8bd4ff'});
@@ -4618,7 +4809,7 @@ function dashScrollSkill(p,dx,dy){
   }
 }
 function scrollHudText(){
-  if(G.player&&G.player.pw.id==='blade') return '';
+  if(G.player&&isThreeSkillHero(G.player.pw.id)) return '';
   const sc=(Save.data.scrolls||[]).length, sk=(Save.data.skills||[]).length;
   if(!sc && !sk) return '';
   const g=G.player&&G.player.guard;
@@ -4851,7 +5042,7 @@ function legacySkill2(p){
   }
 }
 function tryUlt(p){
-  if(p.pw.id==='blade') return;            /* 怒刃：无大招 */
+  if(isThreeSkillHero(p.pw.id)) return;   /* 怒刃/刀锋：无通用大招 */
   const U0 = ULT_MAP[G.ult];
   if(!U0) return;
   if(p.ult < 100) return;
@@ -4986,7 +5177,10 @@ function updateBattle(dt){
     if(p.skillT<=0){ p.skillT=0; toast('权能结束'); }
   }
   p.ult = clamp(p.ult + dt*1.2, 0, 100);
-  let spd = HERO_BALANCE.moveSpeed * (p.pw.moveSpeedMul||1) * (p.cardFx ? p.cardFx.spdMul : 1);
+  if((p.mingdaoCd||0)>0) p.mingdaoCd = Math.max(0, p.mingdaoCd - dt);
+  if((p.zongshiT||0)>0) p.zongshiT = Math.max(0, p.zongshiT - dt);
+  let spd = HERO_BALANCE.moveSpeed * (p.pw.moveSpeedMul||1) * (p.cardFx ? p.cardFx.spdMul : 1) * (p.equipFx ? p.equipFx.spdMul : 1);
+  if((p.zongshiT||0)>0) spd *= 1.12;
   if(p.pw.id==='space' && p.skillT>0) spd *= 1.45;
   if(p.pw.id==='karma' && p.skillT>0) spd *= .92;
   if(p.pw.id==='war' && p.skill2T>0) spd *= 1.2;
@@ -5498,6 +5692,7 @@ function updateHud(){
   const p=G.player; if(!p) return;
   $('#hud-hp').style.transform = `scaleX(${clamp(p.hp/p.hpMax,0,1)})`;
   $('#hud-hp-t').textContent = `${Math.ceil(p.hp)} / ${p.hpMax}`;
+  const hc=$('#hud-coins'); if(hc) hc.textContent = Math.floor(Save.data.coins||0);
   $('#hud-en').style.transform = `scaleX(${p.ult/100})`;
   $('#hud-en-t').textContent = p.ult>=100 ? '大招就绪！' : `大招 ${Math.floor(p.ult)}%`;
   const passive=$('#hud-passive');
@@ -5600,7 +5795,7 @@ function showScreen(name){
   $('#scr-result').classList.add('hidden');
   $('#scr-pause').classList.add('hidden');
   $('#hud').classList.toggle('hidden', name!=='battle');
-  const map = {title:'#scr-title', power:'#scr-power', ult:'#scr-ult', map:'#scr-map', admin:'#scr-admin', shop:'#scr-shop', settings:'#scr-settings'};
+  const map = {title:'#scr-title', power:'#scr-power', ult:'#scr-ult', map:'#scr-map', admin:'#scr-admin', shop:'#scr-shop', settings:'#scr-settings', equip:'#scr-equip'};
   if(map[name]) $(map[name]).classList.remove('hidden');
 }
 function togglePause(){
@@ -5934,6 +6129,106 @@ function setupUI(){
       $('#scr-pause').classList.remove('hidden');
     } else { buildMap(); showScreen('map'); }
   };
+  let equipFromBattle = false, equipCat = 'all';
+  function buildEquipUI(){
+    const list = getEquipped();
+    const coins = Math.floor(Save.data.coins||0);
+    $('#equip-wallet').textContent = `${coins} G · ${list.length}/6 格`;
+    const slots = $('#equip-slots'); slots.innerHTML = '';
+    for(let i=0;i<6;i++){
+      const id = list[i], it = id ? EQUIP_MAP[id] : null;
+      const el = document.createElement('div');
+      el.className = 'eq-slot' + (it ? ' filled' : '');
+      if(it){
+        const refund = Math.round(it.cost * 0.6);
+        el.innerHTML = `<div class="ic">${it.icon}</div><div class="nm">${it.name}</div><div class="sub">卖 +${refund}G</div>`;
+        el.title = `点击出售 ${it.name}（返还 ${refund} G）`;
+        el.addEventListener('click', ()=>{
+          list.splice(i,1); Save.data.equip = list;
+          Save.data.coins = (Save.data.coins||0) + refund; Save.save();
+          if(G.player) syncPlayerEquipStats(G.player);
+          buildEquipUI(); toast(`已出售 ${it.name} · 返还 ${refund} G`);
+        });
+      } else {
+        el.innerHTML = `<div class="sub" style="opacity:.45">空槽 ${i+1}</div>`;
+      }
+      slots.appendChild(el);
+    }
+    const fx = computeEquipFx();
+    const tags = [
+      `生命 +${Math.round(fx.hp)}`,
+      `伤害 +${Math.round((fx.dmgMul-1)*100)}%`,
+      `攻速 +${Math.round(fx.atkSpd*100)}%`,
+      `冷却 ${Math.round(fx.cdr*100)}%/40%`,
+      `移速 +${Math.round(fx.spd*100)}%`,
+      `穿透 +${Math.round(fx.pen*100)}%`,
+      `暴击 ${Math.round(fx.crit*100)}%`,
+      `吸血 ${Math.round(fx.lifesteal*100)}%`,
+      `减伤 ${Math.round(fx.dr*100)}%`
+    ];
+    $('#equip-stats').innerHTML = tags.map(t=>`<span class="eq-stat">${t}</span>`).join('');
+    const grid = $('#equip-grid'); grid.innerHTML = '';
+    EQUIP_ITEMS.filter(it=>equipCat==='all'||it.cat===equipCat).forEach(it=>{
+      const owned = list.includes(it.id);
+      const card = document.createElement('div');
+      card.className = 'eq-card' + (owned ? ' owned' : '');
+      card.innerHTML = `<div class="hd"><span class="nm">${it.icon} ${it.name}</span><span class="cost">${it.cost} G</span></div>
+        <div class="st">${it.statTxt}</div><div class="ps">${it.passive}</div>`;
+      card.addEventListener('click', ()=>{
+        const cur = getEquipped();
+        if(cur.length>=6){ toast('装备栏已满（6/6），请先点击上方槽位出售装备'); return; }
+        if((Save.data.coins||0) < it.cost){ toast(`金币不足 · 需要 ${it.cost} G`); return; }
+        Save.data.coins -= it.cost;
+        cur.push(it.id); Save.data.equip = cur; Save.save();
+        if(G.player) syncPlayerEquipStats(G.player);
+        buildEquipUI(); toast(`已购买 ${it.name}！`);
+      });
+      grid.appendChild(card);
+    });
+  }
+  function openEquip(fromBattle){
+    equipFromBattle = !!fromBattle;
+    if(fromBattle){ G.paused = true; $('#scr-pause').classList.add('hidden'); }
+    buildEquipUI(); showScreen('equip');
+  }
+  function closeEquip(){
+    if(equipFromBattle){
+      equipFromBattle = false;
+      showScreen('battle'); G.paused = false;
+      if(G.player) syncPlayerEquipStats(G.player);
+    } else { buildMap(); showScreen('map'); }
+  }
+  $('#btn-map-equip').addEventListener('click', ()=>openEquip(false));
+  $('#btn-hud-equip').addEventListener('click', ()=>openEquip(true));
+  $('#btn-equip-back').addEventListener('click', closeEquip);
+  $('#btn-equip-rec').addEventListener('click', ()=>{
+    const cur = getEquipped();
+    let bought = 0;
+    for(const id of DF_RECOMMENDED){
+      if(cur.length>=6) break;
+      if(cur.includes(id)) continue;
+      const it = EQUIP_MAP[id];
+      if((Save.data.coins||0) >= it.cost){
+        Save.data.coins -= it.cost; cur.push(id); bought++;
+      }
+    }
+    Save.data.equip = cur; Save.save();
+    if(G.player) syncPlayerEquipStats(G.player);
+    buildEquipUI();
+    toast(bought>0 ? `已按推荐顺序购入 ${bought} 件神装！` : '金币不足或推荐装备已买齐');
+  });
+  $$('#equip-tabs .eq-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      $$('#equip-tabs .eq-tab').forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on'); equipCat = btn.dataset.cat; buildEquipUI();
+    });
+  });
+  addEventListener('keydown', e=>{
+    if((e.key==='b'||e.key==='B') && (G.screen==='battle'||G.screen==='equip')){
+      if(G.screen==='battle' && G.running) openEquip(true);
+      else if(G.screen==='equip') closeEquip();
+    }
+  });
   $('#btn-map-settings').addEventListener('click', ()=>openSettings(false));
   $('#btn-pause-settings').addEventListener('click', ()=>openSettings(true));
   $('#btn-settings-back').addEventListener('click', closeSettings);
