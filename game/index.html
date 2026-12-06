@@ -659,9 +659,20 @@ const POWERS = [
       desc:'核心主输出技能！向前掷出超高额穿透刀影并减速1.5秒，首个命中目标伤害+50%；释放后获得3次极高攻速的双连必暴强化普攻（每刀2.6倍必暴+100%二段追斩，可叠加）。' },
     skill3:{ name:'暗杀术', duration:4, cooldown:9,
       desc:'远距瞬移锁定残血目标（期间无敌），造成高额突进伤害（若目标已被标记，额外附带15%已损生命真实伤害），同时对周围敌人造成75%范围顺劈；施加4秒标记期间享25%减伤与全目标35%吸血，普攻命中标记目标减一二技能冷却1秒，普攻命中所有目标降5%攻速；标记期间击杀立即重置暗杀术冷却（不重置一、二技能）。无冲刺与格挡。' },
-    brief:'刺客 · 印记刷新 · 暗杀收割' }
+    brief:'刺客 · 印记刷新 · 暗杀收割' },
+  { id:'siming', name:'司命', color:'#2bb8ff', color2:'#0d224f', metal:'#dff6ff', hp:165, moveSpeedMul:1.04,
+    weapon:'玄冥神戈', tagline:'生死由命，魂归忘忧',
+    atk:{mode:'melee', dmg:30, cd:.42, range:68, arc:1.5, kb:50},
+    passive:'鸣戈：自带25%穿透；普攻与敌人建立3秒魂链，持续造成伤害且频率越来越高，结束时额外爆发；神巫状态下普攻或魂链命中生命低于10%的目标直接斩杀（神巫斩杀时间可叠加）。',
+    skill:{ name:'往生途', duration:4.5, cooldown:9,
+      desc:'1段：掷出玄冥神戈划开往生之路造成伤害，碰墙或生死界壁加速并造成额外伤害，在路上无视地形穿墙并大幅加速；2段（再按M）：直接位移到武器位置并唤回魂戈，叠加4秒神巫状态（普攻斩杀残血）。三技能制（M/K/L）。' },
+    skill2:{ name:'寂无器', duration:4.5, cooldown:7,
+      desc:'挥戈横扫前方造成伤害、减速并击退非Boss敌人，留下生死界壁对触碰敌人挂生死印记并造成额外伤害；强化下次普攻+50%伤害并回血，魂链可同时连接最多3名印记目标共享额外伤害与回复。' },
+    skill3:{ name:'魂归忘忧', duration:8, cooldown:16,
+      desc:'释放瞬间即叠加8秒神巫状态（普攻斩杀10%以下残血）；神巫之力全开从天而降，对周围敌人造成高额伤害与0.5秒击退，命中敌人回复大量生命（命中越多回复越高）并为每个命中目标凝聚高攻速灵体协同作战8秒（数量无上限）。' },
+    brief:'战士 · 魂链斩杀 · 穿墙瞬移' }
 ];
-const isThreeSkillHero = id => id==='blade' || id==='df';
+const isThreeSkillHero = id => id==='blade' || id==='df' || id==='siming';
 /* ===== 王者荣耀六神装装备系统 ===== */
 const EQUIP_ITEMS = [
   { id:'jungle', name:'贪婪之噬', icon:'🗡️', cat:'move', cost:450,
@@ -2067,6 +2078,36 @@ const WEAPON_DEFS = {
     s.ln(16,19,37,19,1,'#ff5eb8');
     for(let i=0;i<5;i++) s.d(17+i*4,18,'rgba(255,94,184,0.75)');
     s.ln(39,21,43,20,2,'#ffe0f5'); s.d(43,20,'#ffffff'); s.d(41,19,'#ff5eb8');
+  }},
+  siming:{ frames:32, rotate:true, render(g){
+    const s=S(g);
+    /* 王者大司命·玄冥长戈：纯黑蓝长柄（无银色）+ 经典长戈横出援刃 + 细长前刺 + 后方短内刺 */
+    /* 深渊黑蓝长柄（无任何银白中段） */
+    s.ln(2,22,35,22,3,'#060d1f');
+    s.ln(3,22,34,22,1,'#143a78');
+    s.d(6,22,'#1e68d8'); s.d(16,22,'#1e68d8'); s.d(26,22,'#2bb8ff');
+    /* 戈首深蓝镂空结（无银色圆心，通体深蓝与幽蓝灵光） */
+    s.r(30,20,5,5,'#091a3d');
+    s.r(31,21,3,3,'#124aa8');
+    s.d(32,22,'#2bb8ff');
+    /* 顶部直刺短锋（戈尖） */
+    s.ln(35,22,42,22,2,'#0c2a66');
+    s.ln(36,22,43,22,1,'#2bb8ff');
+    /* 经典横出“戈”主刃（援）：从戈首向上斜前探出的修长弯刃，外沿幽蓝锋芒 */
+    s.ln(33,20,33,13,3,'#091a3d');
+    s.ln(33,13,36,8,3,'#091a3d');
+    s.ln(33,19,33,12,2,'#1874e8');
+    s.ln(33,12,37,7,2,'#2bb8ff');
+    s.ln(34,18,34,11,1,'#5cd2ff');
+    s.ln(34,11,38,6,1,'#8ce6ff');
+    /* 戈胡（沿柄向下贴合的护刃） */
+    s.ln(32,20,28,16,2,'#1458c4');
+    s.ln(31,19,27,15,1,'#2bb8ff');
+    /* 戈内（柄另一侧短横刺与幽蓝短穗） */
+    s.ln(32,24,31,28,2,'#0c2a66');
+    s.ln(32,25,31,29,1,'#2bb8ff');
+    s.ln(29,24,26,27,1,'#1874e8');
+    s.d(25,28,'#2bb8ff');
   }}
 };
 function computeBladeGeo(canvas, grip){
@@ -2174,6 +2215,9 @@ function powerAmbient(p,cx,cy,t){
       case 'df':
         px(x,y,2,1,i%2?'#ff5eb8':'#ffe0f5',al); px(x+1,y-1,1,1,'#ffffff',al*.8);
         if(i%3===0) ring(x,y,2,'#ff5eb8',al*.45,1); break;
+      case 'siming':
+        px(x,y,2,2,i%2?'#2bb8ff':'#dff6ff',al); px(x+1,y-1,1,1,'#ffffff',al*.85);
+        if(i%3===0) ring(x,y,2.2,'#00e5ff',al*.5,1); break;
       default: /* void */
         px(x,y,2,2,'#e2d2ff',al*.8); px(x+2,y+2,1,1,'#a86bff',al*.5); break;
     }
@@ -2557,6 +2601,7 @@ const WEAPON_GEO = {
   war:{grip:18, r0:22, r1:39, oc:0, ow:0.90, tipOff:0},
   blade:{grip:16, r0:10},
   df:{grip:15, r0:9},
+  siming:{grip:16, r0:10},
   time:{grip:11, r0:5}, life:{grip:11, r0:5},
   fate:{grip:11, r0:5}, space:{grip:11, r0:5}, void:{grip:11, r0:5}
 };
@@ -2769,6 +2814,27 @@ function drawWeaponAura(p, hx, hy, base){
       if((p.dfShieldT||0)>0 && (p.shield||0)>0){ ring(hx,hy,15,'#ff8fd4',.65,1.5); }
       if((p.dfDrT||0)>0){ ring(hx,hy,12,'#c77dff',.5,1); }
       break; }
+    case 'siming': {
+      /* 神巫状态：幽冥冰蓝神巫法轮 + 苍白魂焰 */
+      if((p.smShenwuT||0)>0){
+        ring(hx,hy,17+Math.sin(t*9)*1.8,'#8ce6ff',.88,1.8);
+        ring(hx,hy,13,'#2bb8ff',.72,1.2);
+        for(let i=0;i<5;i++){
+          const a=t*4.8+i*TAU/5;
+          pxc(hx+Math.cos(a)*16, hy+Math.sin(a)*12, 2, i%2?'#ffffff':'#2bb8ff', .92);
+        }
+      }
+      /* 寂无器强化普攻：冰蓝戈鸣聚能 */
+      if(p.smEmpAtk && (p.smEmpT||0)>0){
+        ring(hx,hy,11+Math.sin(t*12)*1.6,'#00e5ff',.86,1.5);
+        px(hx-1,hy-1,3,3,'#ffffff',.95);
+      }
+      /* 往生之路状态：脚底幽蓝冥流环 */
+      if(isSimingOnPath(p)){
+        ring(hx,hy+4,15,'#2bb8ff',.78,1.5);
+        ring(hx,hy+4,11,'#dff6ff',.55,1);
+      }
+      break; }
     case 'void': {
       for(let i=0;i<9;i++){
         const ph=(t*1.1+i/9)%1, rr=24*(1-ph)+4, a=t*1.5+i*TAU/9+ph*2.2;
@@ -2828,7 +2894,14 @@ function drawWeapon(p, bx, by){
     c.globalCompositeOperation='lighter'; c.globalAlpha=clamp(glow*.5,0,.75);
     c.drawImage(f, dx, dy); c.globalCompositeOperation='source-over'; c.globalAlpha=1;
   }
-  c.drawImage(f, dx, dy);
+  if(P.id==='siming' && p.smPath){
+    /* 往生途掷出幻戈期间，手中仍清晰持有幽蓝灵戈，不会空手 */
+    c.save(); c.globalAlpha = 0.88;
+    c.drawImage(f, dx, dy);
+    c.restore();
+  } else {
+    c.drawImage(f, dx, dy);
+  }
   if(melee && geo.r1!=null){
     const bl = base + (geo.oc||0);
     for(let i=0;i<3;i++){
@@ -2960,6 +3033,22 @@ function drawEnemy(e){
     ring(x, yy-10, (T.r+5)*pulse, '#ff5eb8', .85, 1.5);
     line(x-5, yy-10, x+5, yy-10, '#ffe0f5', .9, 1);
     line(x, yy-15, x, yy-5, '#ffe0f5', .9, 1);
+  }
+  if((e.smMarkT||0)>0){
+    const pulse = 1 + Math.sin(t*9)*.12;
+    const mr = (T.r+5)*pulse;
+    ring(x, yy-10, mr, '#2bb8ff', .86, 1.5);
+    /* 幽蓝菱形生死魂印 */
+    line(x, yy-10-mr-3, x+3, yy-10-mr, '#dff6ff', .95, 1.2);
+    line(x+3, yy-10-mr, x, yy-10-mr+3, '#2bb8ff', .95, 1.2);
+    line(x, yy-10-mr+3, x-3, yy-10-mr, '#2bb8ff', .95, 1.2);
+    line(x-3, yy-10-mr, x, yy-10-mr-3, '#dff6ff', .95, 1.2);
+  }
+  if(G.player && G.player.pw.id==='siming' && (G.player.smShenwuT||0)>0 && smIsExecutable(e)){
+    const ep = 1 + Math.sin(t*14)*.18;
+    ring(x, yy-10, (T.r+7)*ep, '#dff6ff', .95, 1.8);
+    line(x-5, yy-15, x+5, yy-5, '#ff4d6d', .95, 1.8);
+    line(x+5, yy-15, x-5, yy-5, '#ff4d6d', .95, 1.8);
   }
   if(!T.boss && e.hp < e.hpMax){
     px(x-T.r, yy-24-T.r*.4, T.r*2, 2, '#1a0f18');
@@ -3428,6 +3517,7 @@ function makePlayer(pwId){
     trail:[], trailT:0, dustT:0, hitShake:0, arcGhost:0,
     bladeQ:{stage:1, unlockT:0, charging:0}, lunge:null, bladeLightning:0, bladeArmor:0, blade3Cd:0,
     dfMarks:0, dfShieldAmt:0, dfShieldT:0, dfHasteT:0, dfEmpHits:0, dfEmpT:0, dfEmpStacks:0, dfDrT:0, df3Cd:0,
+    smShenwuT:0, smEmpAtk:false, smEmpT:0, sm3Cd:0, smLinks:[], smPath:null, smBarrier:null, smSpirits:[], smExecToastT:0,
     equipFx:computeEquipFx(), zongshiT:0, mingdaoCd:0, revivesLeft:2 };
 }
 function startLevel(id){
@@ -3455,7 +3545,7 @@ function startLevel(id){
     : `${L.chapter} · ${L.chIdx}/${L.chTotal} · ${L.parts} 张地图`;
   $('#hud-power').textContent = POWER_MAP[G.power].name;
   $('#hud-power').style.color = POWER_MAP[G.power].color;
-  hideBossBar(); _hudState.skName=null; _hudState.pShow=null; _hudState.dfGlow=null;
+  hideBossBar(); _hudState.skName=null; _hudState.pShow=null; _hudState.dfGlow=null; _hudState.smS1Glow=null;
   $('#b-skill-n').textContent = POWER_MAP[G.power].skill.name;
   $('#b-skill2-n').textContent = POWER_MAP[G.power].skill2.name;
   const _is3Skill = isThreeSkillHero(G.power);
@@ -3487,6 +3577,7 @@ function startPart(i){
   p.x = m.spawn[0]*G.arena.w; p.y = m.spawn[1]*G.arena.h;
   p.vx=0; p.vy=0; p.tgt=null; p.lockFx=0; p.trail.length=0;
   p.swing=0; p.dashT=0; p.hitShake=0;
+  p.smPath=null; p.smBarrier=null; p.smS2Slash=null; p.smUltFx=null; if(p.smLinks) p.smLinks.length=0; if(p.smSpirits) p.smSpirits.length=0;
   resolveBlocks(p);
   G.core = { x:G.arena.w/2, y:G.arena.h*0.46, hp:100, max:100, r:16, appear:0 };
   G.cam.x = clamp(p.x - G.view.w/2, 0, Math.max(0,G.arena.w-G.view.w));
@@ -3654,7 +3745,7 @@ function damageEnemy(e, dmg, opt){
   for(const z of G.zones) if(z.kind==='order' && dist2(e.x,e.y,z.x,z.y) < z.r*z.r) d *= 1.3;
   const totalArmor = Math.min(.55, (T.armor||0) + (e.armorBonus||0));
   if(totalArmor>0 && !opt.trueDmg){
-    const basePen=(G.player&&G.player.pw.id==='blade')?0.30:(G.player&&G.player.pw.id==='df')?0.35:0;
+    const basePen=(G.player&&G.player.pw.id==='blade')?0.30:(G.player&&G.player.pw.id==='df')?0.35:(G.player&&G.player.pw.id==='siming')?0.25:0;
     const eqPen=eq ? (eq.pen||0) : 0;
     const pen = Math.max(.15, 1 - Math.min(.85, basePen + eqPen));
     d *= (1 - totalArmor*pen);
@@ -3937,6 +4028,9 @@ function doAttack(p){
   if(A.mode==='melee'){
     let meleeHits=0;
     const range = heroRange(P), arc = A.arc;
+    let smEmpUsed = false;
+    const smEmpActive = P.id==='siming' && p.smEmpAtk && (p.smEmpT||0)>0;
+    if(smEmpActive) dmg *= 1.50;
     const gg2 = WEAPON_GEO[P.id];
     G.slashes.push({ x:p.x, y:p.y-8, a:ang + (gg2? gg2.oc : 0), arc,
                      r:(gg2? gg2.r1 : range) + 9, r0:(gg2? gg2.r0 : 0)*0.9,
@@ -3987,7 +4081,67 @@ function doAttack(p){
           G.slashes.push({x:hpx,y:hpy,a:ea,arc:.55,r:Math.max(10,e.r+9),t:0,dur:.16,color:'#ffffff'});
         }
       }
+      if(P.id==='siming'){
+        smAttachLink(p, e);
+        if(smEmpActive && !smEmpUsed){
+          smEmpUsed = true;
+          p.smEmpAtk = false; p.smEmpT = 0;
+          const healBase = 18 + p.hpMax * 0.025;
+          healPlayer(healBase);
+          burst(e.x, e.y-8, 10, '#2bb8ff', 130);
+          /* 魂链范围内有生死印记目标时，同时连接最多3名目标并共享额外伤害与回复 */
+          let extraLinks = 0;
+          for(const o of G.enemies){
+            if(o===e || o.dead || o.hp<=0 || (o.smMarkT||0)<=0) continue;
+            if(dist2(o.x, o.y-8, p.x, p.y-8) <= 220*220){
+              smAttachLink(p, o);
+              damageEnemy(o, dmg * 0.50, {big:true});
+              healPlayer(healBase);
+              burst(o.x, o.y-8, 8, '#8ce6ff', 110);
+              smTryExecute(p, o);
+              extraLinks++;
+              if(extraLinks >= 2) break;
+            }
+          }
+        }
+        smTryExecute(p, e);
+      }
       if(P.id==='void') p.hp = Math.min(p.hpMax, p.hp + dmg*((p.skillT>0||p.skill2T>0)?.30:.12));
+    }
+    /* 司命鸣戈：魂链连接范围(135)大于普攻挥砍范围(68)，挥戈即使未近身也能远距牵引魂链 */
+    if(P.id==='siming'){
+      const linkReach = 135;
+      let farTgt = null, bestD2 = linkReach * linkReach;
+      for(const e of G.enemies){
+        if(e.dead || e.hp<=0) continue;
+        const d2 = dist2(e.x, e.y-8, p.x, p.y-8);
+        if(d2 < bestD2 && d2 > (range + e.r + 6)*(range + e.r + 6)){
+          const ea = Math.atan2((e.y-8)-(p.y-10), e.x-p.x);
+          const diff = Math.abs(((ea - ang + Math.PI*3) % TAU) - Math.PI);
+          if(diff <= 1.25){ bestD2 = d2; farTgt = e; }
+        }
+      }
+      if(farTgt){
+        smAttachLink(p, farTgt);
+        damageEnemy(farTgt, dmg * (smEmpActive ? 1.0 : 0.55), {big: smEmpActive});
+        if(smEmpActive && !smEmpUsed){
+          smEmpUsed = true; p.smEmpAtk = false; p.smEmpT = 0;
+          const healBase = 18 + p.hpMax * 0.025;
+          healPlayer(healBase);
+          let extraLinks = 0;
+          for(const o of G.enemies){
+            if(o===farTgt || o.dead || o.hp<=0 || (o.smMarkT||0)<=0) continue;
+            if(dist2(o.x, o.y-8, p.x, p.y-8) <= 220*220){
+              smAttachLink(p, o);
+              damageEnemy(o, dmg * 0.50, {big:true});
+              healPlayer(healBase);
+              smTryExecute(p, o);
+              extraLinks++; if(extraLinks >= 2) break;
+            }
+          }
+        }
+        smTryExecute(p, farTgt);
+      }
     }
     if(P.id==='war' && meleeHits>0){
       if(p.warReady){
@@ -4069,6 +4223,7 @@ function tryDash(p){
 function trySkill(p){
   if(p.pw.id==='blade') return tryBladeQ(p);   /* 怒刃：破军战刃（三段） */
   if(p.pw.id==='df') return tryDfS1(p);        /* 刀锋：半月斩 */
+  if(p.pw.id==='siming') return trySimingS1(p);/* 司命：往生途（1段划路/2段瞬移到武器位置） */
   if(p.skillCd>0) return;
   const P=p.pw, S=P.skill;
   p.skillCd = S.cooldown * (p.equipFx ? p.equipFx.cdMul : 1); p.skillT = S.duration;
@@ -4356,6 +4511,535 @@ function updateDf(p, dt){
     if(p.dfShieldT<=0 && p.dfShieldAmt>0){
       p.shield = Math.max(0, (p.shield||0) - p.dfShieldAmt);
       p.dfShieldAmt = 0;
+    }
+  }
+}
+/* ===== 司命（王者荣耀·大司命复刻 + 1技能2段位移到武器位置）：鸣戈 / 往生途 / 寂无器 / 魂归忘忧 ===== */
+function smIsExecutable(e){
+  if(!e || e.dead || e.hp<=0) return false;
+  const T = ETYPES[e.type];
+  const ratio = e.hp / (e.hpMax||1);
+  return T && T.boss ? (ratio <= 0.10) : (ratio <= 0.12 || e.hp <= 28);
+}
+function smTryExecute(p, e){
+  if(!p || p.pw.id!=='siming' || (p.smShenwuT||0)<=0) return false;
+  if(!smIsExecutable(e)) return false;
+  damageEnemy(e, e.hp + 99, {trueDmg:true, big:true});
+  /* 神巫斩杀：天降苍蓝白光斩杀光柱 + 魂裂 */
+  G.slashes.push({x:e.x, y:e.y-8, a:0, arc:TAU, r:e.r+28, t:0, dur:.30, color:'#2bb8ff'});
+  G.slashes.push({x:e.x, y:e.y-8, a:0, arc:TAU, r:e.r+16, t:0, dur:.22, color:'#ffffff'});
+  G.slashes.push({x:e.x, y:e.y-8, a:0, arc:0, r:16, t:0, dur:.22, color:'#8ce6ff', spark:true});
+  burst(e.x, e.y-8, 18, '#2bb8ff', 210);
+  burst(e.x, e.y-8, 12, '#dff6ff', 160);
+  flash('#8ce6ff', .14);
+  if((p.smExecToastT||0)<=0){
+    toast('神巫斩杀！');
+    p.smExecToastT = 0.8;
+  }
+  return true;
+}
+function smAttachLink(p, e){
+  if(!p.smLinks) p.smLinks = [];
+  const exist = p.smLinks.find(l => l.e === e);
+  if(exist){
+    exist.t = Math.min(exist.t, 0.35);
+    return;
+  }
+  if(p.smLinks.length >= 3) p.smLinks.shift();
+  p.smLinks.push({ e, t:0, dur:3.0, tickT:0.25 });
+}
+function isSimingOnPath(p){
+  if(!p || p.pw.id!=='siming' || !p.smPath) return false;
+  const s = p.smPath;
+  return segmentCircleHit(s.x1, s.y1, s.wx, s.wy, p.x, p.y, 26);
+}
+function smPointHitsBarrier(x, y, bar){
+  if(!bar) return false;
+  const dx = x - bar.x, dy = y - bar.y;
+  const d = Math.hypot(dx, dy);
+  if(Math.abs(d - bar.r) > 18) return false;
+  const a = Math.atan2(dy, dx);
+  const diff = Math.abs(((a - bar.ang + Math.PI*3) % TAU) - Math.PI);
+  return diff <= 0.95;
+}
+function trySimingS1(p){
+  /* 2段：往生途已展开时，再按 M 位移到武器位置并唤回魂戈，进入4秒神巫状态 */
+  if(p.smPath){
+    const s = p.smPath;
+    const ox = p.x, oy = p.y;
+    const tx = clamp(s.wx, 14, G.arena.w-14);
+    const ty = clamp(s.wy, 20, G.arena.h-14);
+    const ang = Math.atan2(ty - oy, tx - ox);
+    for(let i=0;i<7;i++){
+      const f = i/6;
+      p.trail.push({x:lerp(ox,tx,f), y:lerp(oy,ty,f)-8, rx:9, ry:6, rot:ang, t:0, life:.32});
+    }
+    p.x = tx; p.y = ty;
+    resolveBlocks(p);
+    p.inv = Math.max(p.inv, .28);
+    p.smPath = null;
+    p.smShenwuT = (p.smShenwuT||0) + 4.0;
+    p.skillCd = p.pw.skill.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
+    if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
+    /* 到达武器位置瞬间触发唤戈收斩 */
+    const arriveDmg = 85 * HERO_BALANCE.damageMul;
+    for(const e of G.enemies){
+      if(e.dead || e.hp<=0) continue;
+      if(dist2(e.x, e.y-8, p.x, p.y-8) <= (68+e.r)*(68+e.r)){
+        damageEnemy(e, arriveDmg, {big:true});
+        smAttachLink(p, e);
+        smTryExecute(p, e);
+      }
+    }
+    G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:TAU, r:68, t:0, dur:.30, color:'#2bb8ff'});
+    G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:TAU, r:46, t:0, dur:.22, color:'#dff6ff'});
+    burst(p.x, p.y-8, 18, '#2bb8ff', 180);
+    burst(p.x, p.y-8, 12, '#dff6ff', 135);
+    flash('#2bb8ff', .18);
+    toast('往生途·二段瞬移 · 唤戈进入神巫状态');
+    return;
+  }
+  /* 1段：掷出玄冥神戈划开往生之路 */
+  if(p.skillCd > 0) return;
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
+  const ang = p.aimAng;
+  p.smPath = {
+    x1: p.x, y1: p.y,
+    wx: p.x + Math.cos(ang)*14, wy: p.y + Math.sin(ang)*14,
+    ang, len:14, maxLen:135, spd:340,
+    t:0, dur:4.5, boosted:false, hitIds:new Set(), bridgePts:[]
+  };
+  G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:.95, r:38, t:0, dur:.22, color:'#2bb8ff'});
+  burst(p.x, p.y-8, 10, '#2bb8ff', 125);
+  flash('#2bb8ff', .10);
+  toast('往生途 · 穿墙加速，再按 M 位移到武器位置');
+}
+function trySimingS3(p){
+  if(p.sm3Cd > 0) return;
+  p.sm3Cd = p.pw.skill3.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
+  /* 释放瞬间立刻获得并叠加8秒神巫状态 */
+  p.smShenwuT = (p.smShenwuT||0) + 8.0;
+  p.inv = Math.max(p.inv, .28);
+  const R = 118;
+  const ultDmg = 260 * HERO_BALANCE.damageMul;
+  const hitList = [];
+  for(const e of G.enemies){
+    if(e.dead || e.hp<=0) continue;
+    const dx = e.x - p.x, dy = (e.y-8) - (p.y-8);
+    const d = Math.hypot(dx, dy) || 1;
+    if(d <= R + e.r){
+      hitList.push(e);
+      damageEnemy(e, ultDmg, {big:true});
+      const T = ETYPES[e.type];
+      if(!T || !T.boss){
+        e.vx += (dx/d)*220; e.vy += (dy/d)*220;
+        e.stun = Math.max(e.stun||0, .35);
+      }
+      smAttachLink(p, e);
+      smTryExecute(p, e);
+    }
+  }
+  /* 命中回复生命 + 为每个命中目标凝聚灵体协助作战（无上限） */
+  if(hitList.length > 0){
+    const extraMul = 1 + Math.min(2, hitList.length - 1) * 0.5;
+    healPlayer(p.hpMax * 0.28 * extraMul);
+    if(!p.smSpirits) p.smSpirits = [];
+    const spawnN = hitList.length;
+    for(let i=0;i<spawnN;i++){
+      const tE = hitList[i];
+      const sa = (i / Math.max(1, spawnN)) * TAU;
+      p.smSpirits.push({
+        x: clamp(tE.x + Math.cos(sa)*18, 16, G.arena.w-16),
+        y: clamp(tE.y + Math.sin(sa)*18, 22, G.arena.h-16),
+        vx:0, vy:0, t:0, dur:8.0, atkCd:0.15, face:p.face, swing:0
+      });
+    }
+  }
+  /* 记录大招神巫降临法阵与升腾魂带特效 */
+  p.smUltFx = { x:p.x, y:p.y, r:R, t:0, dur:0.75 };
+  G.slashes.push({x:p.x, y:p.y-8, a:0, arc:TAU, r:R, t:0, dur:.38, color:'#2bb8ff'});
+  G.slashes.push({x:p.x, y:p.y-8, a:0, arc:TAU, r:R*.70, t:0, dur:.28, color:'#dff6ff'});
+  burst(p.x, p.y-8, 28, '#2bb8ff', 230);
+  burst(p.x, p.y-8, 18, '#dff6ff', 180);
+  G.shake = Math.max(G.shake, 10);
+  flash('#2bb8ff', .24);
+  toast(hitList.length>0 ? `魂归忘忧 · 凝聚${hitList.length}道灵体，神巫8秒` : '魂归忘忧 · 神巫状态 8秒');
+}
+function updateSiming(p, dt){
+  if(p.pw.id!=='siming') return;
+  if(p.sm3Cd>0) p.sm3Cd = Math.max(0, p.sm3Cd - dt);
+  if(p.smShenwuT>0) p.smShenwuT = Math.max(0, p.smShenwuT - dt);
+  if(p.smExecToastT>0) p.smExecToastT = Math.max(0, p.smExecToastT - dt);
+  if(p.smEmpT>0){
+    p.smEmpT = Math.max(0, p.smEmpT - dt);
+    if(p.smEmpT<=0) p.smEmpAtk = false;
+  }
+  /* 1技能：往生途武器推进与自动唤回 */
+  if(p.smPath){
+    const s = p.smPath;
+    s.t += dt;
+    if(s.len < s.maxLen){
+      const step = (s.boosted ? s.spd * 1.75 : s.spd) * dt;
+      const oldWx = s.wx, oldWy = s.wy;
+      s.len = Math.min(s.maxLen, s.len + step);
+      s.wx = clamp(s.x1 + Math.cos(s.ang)*s.len, 14, G.arena.w-14);
+      s.wy = clamp(s.y1 + Math.sin(s.ang)*s.len, 20, G.arena.h-14);
+      /* 碰墙体或生死界壁：加速生成并记录往生之桥，后续命中附带额外伤害 */
+      const inWall = !!blockAt(s.wx, s.wy - 8, 2);
+      const hitBar = smPointHitsBarrier(s.wx, s.wy, p.smBarrier);
+      if(inWall && s.bridgePts.length < 24) s.bridgePts.push({x:s.wx, y:s.wy});
+      if(!s.boosted && (inWall || hitBar)){
+        s.boosted = true;
+        s.maxLen = Math.min(180, s.maxLen + 40);
+        burst(s.wx, s.wy-8, 12, '#8ce6ff', 145);
+      }
+      /* 武器飞行命中检测 */
+      const hitDmg = (s.boosted ? 230 : 145) * HERO_BALANCE.damageMul;
+      for(const e of G.enemies){
+        if(e.dead || e.hp<=0 || s.hitIds.has(e.id)) continue;
+        if(segmentCircleHit(oldWx, oldWy-8, s.wx, s.wy-8, e.x, e.y-8, e.r + 16)){
+          s.hitIds.add(e.id);
+          damageEnemy(e, hitDmg, {big: s.boosted});
+          e.slow = Math.max(e.slow, 0.8);
+          burst(e.x, e.y-8, 8, s.boosted ? '#dff6ff' : '#2bb8ff', 115);
+        }
+      }
+    }
+    /* 往生之路附近敌人减速 */
+    for(const e of G.enemies){
+      if(e.dead || e.hp<=0) continue;
+      if(segmentCircleHit(s.x1, s.y1, s.wx, s.wy, e.x, e.y, 28 + e.r)){
+        e.slow = Math.max(e.slow, 0.25);
+      }
+    }
+    if(s.t >= s.dur){
+      burst(s.wx, s.wy-8, 12, '#2bb8ff', 120);
+      p.smPath = null;
+      p.smShenwuT = (p.smShenwuT||0) + 4.0;
+      p.skillCd = p.pw.skill.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
+      resolveBlocks(p);
+      toast('往生途结束 · 自动唤戈进入神巫状态');
+    }
+  }
+  /* 2技能挥戈斩浪特效计时 */
+  if(p.smS2Slash){
+    p.smS2Slash.t += dt;
+    if(p.smS2Slash.t >= p.smS2Slash.dur) p.smS2Slash = null;
+  }
+  /* 3技能：魂归忘忧降临法阵特效计时 */
+  if(p.smUltFx){
+    p.smUltFx.t += dt;
+    if(p.smUltFx.t >= p.smUltFx.dur) p.smUltFx = null;
+  }
+  /* 2技能：生死界壁持续触碰判定 */
+  if(p.smBarrier){
+    const b = p.smBarrier;
+    b.t += dt;
+    const barDmg = 75 * HERO_BALANCE.damageMul;
+    for(const e of G.enemies){
+      if(e.dead || e.hp<=0) continue;
+      if(smPointHitsBarrier(e.x, e.y, b)){
+        e.smMarkT = Math.max(e.smMarkT||0, 5.0);
+        e.slow = Math.max(e.slow, 1.0);
+        if(!b.hitIds.has(e.id)){
+          b.hitIds.add(e.id);
+          damageEnemy(e, barDmg, {});
+          /* 枯枝触碰爆裂特效 */
+          G.slashes.push({x:e.x, y:e.y-8, a:0, arc:TAU, r:e.r+14, t:0, dur:.22, color:'#2bb8ff'});
+          G.slashes.push({x:e.x, y:e.y-8, a:0, arc:0, r:10, t:0, dur:.16, color:'#dff6ff', spark:true});
+          burst(e.x, e.y-8, 10, '#2bb8ff', 115);
+        }
+      }
+    }
+    if(b.t >= b.dur) p.smBarrier = null;
+  }
+  /* 被动：鸣戈魂链持续伤害（频率随时间越来越快，结束时额外爆发） */
+  if(p.smLinks && p.smLinks.length){
+    const baseAtk = p.pw.atk.dmg * HERO_BALANCE.damageMul;
+    for(let i=p.smLinks.length-1; i>=0; i--){
+      const l = p.smLinks[i], e = l.e;
+      if(!e || e.dead || e.hp<=0 || dist2(p.x, p.y, e.x, e.y) > 235*235){
+        p.smLinks.splice(i, 1);
+        continue;
+      }
+      l.t += dt;
+      l.tickT -= dt;
+      if(l.tickT <= 0){
+        const prog = clamp(l.t / l.dur, 0, 1);
+        l.tickT = lerp(0.42, 0.17, prog);
+        damageEnemy(e, baseAtk * 0.50, {silent:true});
+        G.parts.push(mkPart(e.x, e.y-10, prog>.55?'#dff6ff':'#2bb8ff', {sp:55, life:.20, size:1, g:0}));
+        smTryExecute(p, e);
+      }
+      if(!e.dead && l.t >= l.dur){
+        damageEnemy(e, baseAtk * 1.15 + 24, {big:true});
+        G.slashes.push({x:e.x, y:e.y-8, a:0, arc:TAU, r:e.r+18, t:0, dur:.24, color:'#2bb8ff'});
+        G.slashes.push({x:e.x, y:e.y-8, a:0, arc:0, r:12, t:0, dur:.18, color:'#dff6ff', spark:true});
+        burst(e.x, e.y-8, 12, '#2bb8ff', 140);
+        smTryExecute(p, e);
+        p.smLinks.splice(i, 1);
+      }
+    }
+  }
+  /* 3技能：魂归忘忧灵体协同作战（高移速高攻速） */
+  if(p.smSpirits && p.smSpirits.length){
+    const spiritDmg = p.pw.atk.dmg * HERO_BALANCE.damageMul * 0.38;
+    for(let i=p.smSpirits.length-1; i>=0; i--){
+      const sp = p.smSpirits[i];
+      sp.t += dt;
+      sp.atkCd = Math.max(0, sp.atkCd - dt);
+      sp.swing = Math.max(0, sp.swing - dt*5);
+      if(sp.t >= sp.dur){
+        burst(sp.x, sp.y-8, 8, '#2bb8ff', 80);
+        p.smSpirits.splice(i, 1);
+        continue;
+      }
+      const tgt = nearestEnemy(sp.x, sp.y, 260);
+      if(tgt){
+        const dx = tgt.x - sp.x, dy = tgt.y - sp.y, d = Math.hypot(dx, dy)||1;
+        sp.face = dx >= 0 ? 1 : -1;
+        if(d > tgt.r + 24){
+          sp.x = clamp(sp.x + (dx/d)*155*dt, 14, G.arena.w-14);
+          sp.y = clamp(sp.y + (dy/d)*155*dt, 20, G.arena.h-14);
+        } else if(sp.atkCd <= 0){
+          sp.atkCd = 0.36;
+          sp.swing = 1;
+          damageEnemy(tgt, spiritDmg, {silent:true});
+          G.slashes.push({x:tgt.x, y:tgt.y-8, a:Math.atan2(dy,dx), arc:1.2, r:tgt.r+12, t:0, dur:.15, color:'#2bb8ff'});
+          smTryExecute(p, tgt);
+        }
+      } else {
+        const dx = p.x - sp.x, dy = p.y - sp.y, d = Math.hypot(dx, dy)||1;
+        if(d > 34){
+          sp.x = clamp(sp.x + (dx/d)*120*dt, 14, G.arena.w-14);
+          sp.y = clamp(sp.y + (dy/d)*120*dt, 20, G.arena.h-14);
+        }
+      }
+    }
+  }
+}
+function drawSimingGround(){
+  const p = G.player;
+  if(!p || p.pw.id!=='siming') return;
+  const c = G.ctx, t = G.time;
+  /* 1技能：往生之路（深渊冥裂 + 幽蓝灵河 + 苍白往生之桥） */
+  if(p.smPath){
+    const s = p.smPath;
+    const al = clamp((s.dur - s.t) / 0.6, 0.25, 1);
+    const nx = -Math.sin(s.ang), ny = Math.cos(s.ang);
+    c.save();
+    c.lineCap = 'round';
+    /* 深渊裂隙暗底 */
+    c.globalAlpha = 0.45 * al;
+    c.strokeStyle = '#071430';
+    c.lineWidth = 28;
+    c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.wx, s.wy); c.stroke();
+    /* 幽蓝冥河主道 */
+    c.globalAlpha = 0.32 * al;
+    c.strokeStyle = s.boosted ? '#00e5ff' : '#1874e8';
+    c.lineWidth = 20;
+    c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.wx, s.wy); c.stroke();
+    c.globalAlpha = 0.72 * al;
+    c.strokeStyle = '#2bb8ff';
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.wx, s.wy); c.stroke();
+    /* 苍白核心裂纹 */
+    c.globalAlpha = 0.90 * al;
+    c.strokeStyle = '#dff6ff';
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.wx, s.wy); c.stroke();
+    /* 两侧幽蓝灵焰波纹 */
+    for(let i=0;i<6;i++){
+      const f = ((t*1.6 + i/6) % 1);
+      const px0 = lerp(s.x1, s.wx, f), py0 = lerp(s.y1, s.wy, f);
+      const side = (i%2 ? 1 : -1) * (5 + Math.sin(t*7+i)*3);
+      pxc(px0 + nx*side, py0 + ny*side, 2, i%2?'#ffffff':'#8ce6ff', 0.85*al);
+    }
+    /* 往生之桥苍白法阵节点 */
+    for(const bp of s.bridgePts){
+      ring(bp.x, bp.y, 12 + Math.sin(t*9)*1.6, '#dff6ff', 0.65*al, 1.5);
+      ring(bp.x, bp.y, 8, '#2bb8ff', 0.55*al, 1);
+    }
+    c.restore();
+  }
+  /* 2技能：生死界壁地面冥渊裂隙与灼流底座 */
+  if(p.smBarrier){
+    const b = p.smBarrier;
+    const emerge = clamp(b.t / 0.16, 0, 1);
+    const al = clamp((b.dur - b.t) / 0.55, 0.2, 1) * emerge;
+    const span = 0.96 * emerge;
+    c.save();
+    c.lineCap = 'round';
+    /* 地面深渊裂缝阴影 */
+    c.globalAlpha = 0.58 * al;
+    c.strokeStyle = '#050d22';
+    c.lineWidth = 20;
+    c.beginPath(); c.arc(b.x, b.y, b.r, b.ang - span, b.ang + span); c.stroke();
+    /* 外溢幽蓝灵雾带 */
+    c.globalAlpha = 0.34 * al;
+    c.strokeStyle = '#1460d0';
+    c.lineWidth = 14;
+    c.beginPath(); c.arc(b.x, b.y, b.r, b.ang - span, b.ang + span); c.stroke();
+    /* 界壁地脉高光核心 */
+    c.globalAlpha = 0.88 * al;
+    c.strokeStyle = '#2bb8ff';
+    c.lineWidth = 4.5;
+    c.beginPath(); c.arc(b.x, b.y, b.r, b.ang - span*0.96, b.ang + span*0.96); c.stroke();
+    c.globalAlpha = 0.95 * al;
+    c.strokeStyle = '#dff6ff';
+    c.lineWidth = 1.5;
+    c.beginPath(); c.arc(b.x, b.y, b.r, b.ang - span*0.92, b.ang + span*0.92); c.stroke();
+    c.restore();
+  }
+  /* 3技能：魂归忘忧地面冥渊法阵 */
+  if(p.smUltFx){
+    const u = p.smUltFx;
+    const k = u.t / u.dur, al = 1 - k;
+    const rr = u.r * (0.78 + k*0.24);
+    ring(u.x, u.y, rr, '#2bb8ff', 0.78*al, 3);
+    ring(u.x, u.y, rr*0.72, '#8ce6ff', 0.65*al, 1.5);
+    pxc(u.x, u.y, rr*0.65, '#0d224f', 0.25*al);
+  }
+}
+function drawSimingFx(){
+  const p = G.player;
+  if(!p || p.pw.id!=='siming') return;
+  const c = G.ctx, t = G.time;
+  /* 鸣戈波纹魂链（大司命标志性幽蓝灵波牵引线） */
+  if(p.smLinks && p.smLinks.length){
+    for(const l of p.smLinks){
+      const e = l.e; if(!e || e.dead) continue;
+      const prog = clamp(l.t / l.dur, 0, 1);
+      const x1 = p.x, y1 = p.y - 9, x2 = e.x, y2 = e.y - 9;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy)||1;
+      const nx = -dy/len, ny = dx/len;
+      const freq = lerp(3.5, 9.5, prog);
+      const amp = lerp(2.5, 5.2, prog);
+      c.save();
+      c.beginPath();
+      for(let s=0; s<=10; s++){
+        const f = s/10;
+        const w = Math.sin(f*Math.PI) * Math.sin(t*freq*2 + f*10) * amp;
+        const px0 = x1 + dx*f + nx*w, py0 = y1 + dy*f + ny*w;
+        if(s===0) c.moveTo(px0, py0); else c.lineTo(px0, py0);
+      }
+      c.globalAlpha = 0.55 + prog*0.35;
+      c.strokeStyle = '#1874e8'; c.lineWidth = 4; c.stroke();
+      c.globalAlpha = 0.92;
+      c.strokeStyle = prog>.65 ? '#ffffff' : '#2bb8ff'; c.lineWidth = 1.6; c.stroke();
+      c.restore();
+      const speed = lerp(2.4, 6.0, prog);
+      for(let k=0;k<3;k++){
+        const f = (t*speed + k/3) % 1;
+        pxc(lerp(x1,x2,f), lerp(y1,y2,f), 2, prog>.65?'#ffffff':'#8ce6ff', 0.95);
+      }
+    }
+  }
+  /* 1技能武器锚点（旋转幽蓝法阵 + 悬浮玄冥神戈，2段瞬移目标位置） */
+  if(p.smPath){
+    const s = p.smPath;
+    const pulse = 1 + Math.sin(t*10)*0.15;
+    ring(s.wx, s.wy - 4, 17*pulse, '#8ce6ff', 0.92, 1.8);
+    ring(s.wx, s.wy - 4, 11, '#2bb8ff', 0.85, 1.4);
+    for(let i=0;i<4;i++){
+      const a = t*4 + i*TAU/4;
+      pxc(s.wx + Math.cos(a)*15, s.wy - 4 + Math.sin(a)*11, 2, i%2?'#ffffff':'#2bb8ff', 0.9);
+    }
+    const arr = SPR.siming;
+    if(arr && arr.length){
+      const idx = ((Math.round((s.ang + Math.sin(t*5)*0.12)/TAU*arr.length) % arr.length) + arr.length) % arr.length;
+      const spr = arr[idx];
+      c.drawImage(spr, Math.round(s.wx - spr.width/2), Math.round(s.wy - 10 - spr.height/2));
+    }
+  }
+  /* 2技能：寂无器挥戈瞬间月牙罡气波 */
+  if(p.smS2Slash){
+    const sl = p.smS2Slash;
+    const k = sl.t / sl.dur, al = 1 - k;
+    const rOuter = sl.r * (0.68 + k * 0.38);
+    const rInner = Math.max(12, rOuter - 22 * (1 - k * 0.45));
+    pxSector(sl.x, sl.y, sl.ang - sl.arc/2, sl.ang + sl.arc/2, rInner, rOuter, '#1874e8', 0.38 * al);
+    pxSector(sl.x, sl.y, sl.ang - sl.arc*0.44, sl.ang + sl.arc*0.44, rInner + 6, rOuter, '#2bb8ff', 0.55 * al);
+    pxSector(sl.x, sl.y, sl.ang - sl.arc*0.36, sl.ang + sl.arc*0.36, Math.max(rInner+10, rOuter-5), rOuter, '#dff6ff', 0.82 * al);
+  }
+  /* 2技能：生死界壁立体升腾灵幕 + 盘绕幽蓝枯枝与冥火 */
+  if(p.smBarrier){
+    const b = p.smBarrier;
+    const emerge = clamp(b.t / 0.18, 0, 1);
+    const al = clamp((b.dur - b.t) / 0.55, 0.2, 1) * emerge;
+    const span = 0.94 * emerge;
+    const hMax = 17 * emerge;
+    c.save();
+    /* 立体升腾的半透明幽蓝灵幕（多层渐高弧带） */
+    for(let lv=1; lv<=3; lv++){
+      const hh = (hMax * lv) / 3;
+      const sway = Math.sin(t*6 + lv*1.4) * 1.4;
+      c.globalAlpha = (0.34 - lv*0.07) * al;
+      c.strokeStyle = lv===3 ? '#8ce6ff' : '#2bb8ff';
+      c.lineWidth = 6 - lv;
+      c.beginPath();
+      c.arc(b.x, b.y - hh + sway, b.r, b.ang - span*0.95, b.ang + span*0.95);
+      c.stroke();
+    }
+    /* 盘绕扭曲的深冥枯枝（7组主枝+分叉+尖端幽蓝魂火） */
+    const segN = 7;
+    for(let i=0; i<segN; i++){
+      const f = segN>1 ? (i/(segN-1) - 0.5)*2 : 0;
+      const a = b.ang + f * span * 0.92;
+      const bx0 = b.x + Math.cos(a)*b.r, by0 = b.y + Math.sin(a)*b.r;
+      const wave = Math.sin(t*5 + i*1.3) * 2.2;
+      const bh = (12 + (i%2)*5) * emerge;
+      const midX = bx0 + Math.cos(a + 0.14)*5 + wave*0.5;
+      const midY = by0 + Math.sin(a + 0.14)*5 - bh*0.55;
+      const tipX = bx0 + Math.cos(a - 0.08)*8 + wave;
+      const tipY = by0 + Math.sin(a - 0.08)*8 - bh;
+      /* 深黑蓝主枝 + 幽蓝灵脉 */
+      line(bx0, by0, midX, midY, '#0a1e47', 0.92*al, 3);
+      line(midX, midY, tipX, tipY, '#0d2b66', 0.88*al, 2.2);
+      line(bx0, by0, midX, midY, '#2bb8ff', 0.80*al, 1.2);
+      line(midX, midY, tipX, tipY, '#8ce6ff', 0.90*al, 1.1);
+      /* 枯枝侧叉 */
+      const forkX = midX + Math.cos(a + 0.55)*6;
+      const forkY = midY + Math.sin(a + 0.55)*4 - 4*emerge;
+      line(midX, midY, forkX, forkY, '#2bb8ff', 0.78*al, 1.2);
+      /* 枝尖幽蓝冥火 */
+      pxc(tipX, tipY, 1.8, '#2bb8ff', 0.85*al);
+      pxc(tipX, tipY, 1.0, '#ffffff', 0.95*al);
+    }
+    /* 界壁上方缓缓飘起的幽蓝魂屑 */
+    for(let k=0; k<4; k++){
+      const ph = (t*0.9 + k*0.25) % 1;
+      const a = b.ang + Math.sin(k*2.7 + Math.floor(t*0.9+k*0.25))*span*0.85;
+      const px0 = b.x + Math.cos(a)*b.r, py0 = b.y + Math.sin(a)*b.r - ph*22;
+      pxc(px0, py0, ph<.5?1.5:1, k%2?'#dff6ff':'#2bb8ff', (1-ph)*0.85*al);
+    }
+    c.restore();
+  }
+  /* 3技能：魂归忘忧升腾幽蓝灵带 */
+  if(p.smUltFx){
+    const u = p.smUltFx;
+    const k = u.t / u.dur, al = 1 - k;
+    for(let i=0;i<5;i++){
+      const a = i*TAU/5 + k*2.4;
+      const rx = u.x + Math.cos(a)*u.r*(0.45+k*0.35), ry = u.y + Math.sin(a)*u.r*(0.35+k*0.25);
+      line(rx, ry, rx + Math.cos(a+0.4)*8, ry - 26*(1-k*0.4), '#2bb8ff', 0.75*al, 3);
+      line(rx, ry, rx + Math.cos(a+0.4)*8, ry - 26*(1-k*0.4), '#dff6ff', 0.85*al, 1);
+    }
+  }
+  /* 3技能魂归忘忧灵体（幽蓝流焰人形灵体） */
+  if(p.smSpirits && p.smSpirits.length){
+    for(const sp of p.smSpirits){
+      const al = clamp((sp.dur - sp.t) / 0.6, 0.25, 0.88);
+      const bob = Math.sin(t*9 + sp.x)*1.5;
+      shadow(sp.x, sp.y, 6, 3);
+      /* 灵体飘动幽蓝长发拖尾 */
+      line(sp.x, sp.y - 11 + bob, sp.x - sp.face*8, sp.y - 9 + bob + Math.sin(t*12)*2, '#2bb8ff', al*0.85, 2.5);
+      line(sp.x, sp.y - 11 + bob, sp.x - sp.face*6, sp.y - 10 + bob, '#dff6ff', al*0.9, 1);
+      pxell(sp.x, sp.y - 8 + bob, 5.5, 8, '#0d224f', al);
+      pxell(sp.x, sp.y - 9 + bob, 4, 6, '#2bb8ff', al);
+      pxc(sp.x + sp.face*1.5, sp.y - 11 + bob, 1.5, '#ffffff', 0.95);
+      ring(sp.x, sp.y - 8 + bob, 9 + (sp.swing>0?3:0), '#8ce6ff', al*0.75, 1);
     }
   }
 }
@@ -4771,6 +5455,49 @@ const SKILL2 = {
       G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:.8, r:26, t:0, dur:.18, color:'#ffe0f5'});
       burst(p.x, p.y-8, 8, '#ff5eb8', 110);
       flash('#ff5eb8', .12);
+    },
+    tick(){},
+    expire(){}
+  },
+  siming:{
+    name:'寂无器', cd:7, dur:.15,
+    color:'#2bb8ff', dark:'#0d224f',
+    desc:'挥戈横扫前方并留下生死界壁，对触碰敌人挂印记并造成伤害；强化下次普攻+50%伤害并回血，魂链可同时连接最多3名印记目标。',
+    first(p,s){
+      const ang = p.aimAng;
+      const R = 96, arc = 2.1;
+      const sweepDmg = 115 * HERO_BALANCE.damageMul;
+      for(const e of G.enemies){
+        if(e.dead || e.hp<=0) continue;
+        const dx = e.x - p.x, dy = (e.y-8) - (p.y-8), d = Math.hypot(dx, dy)||1;
+        if(d > R + e.r) continue;
+        const ea = Math.atan2(dy, dx);
+        const diff = Math.abs(((ea - ang + Math.PI*3) % TAU) - Math.PI);
+        if(diff > arc/2) continue;
+        damageEnemy(e, sweepDmg, {big:true});
+        e.slow = Math.max(e.slow, 1.0);
+        e.smMarkT = Math.max(e.smMarkT||0, 5.0);
+        const T = ETYPES[e.type];
+        if(!T || !T.boss){ e.vx += (dx/d)*150; e.vy += (dy/d)*150; }
+      }
+      /* 留下生死界壁（带立体升腾灵幕与盘绕枯枝） */
+      p.smBarrier = {
+        x: p.x, y: p.y, ang, r: 68, t:0, dur:4.5, hitIds: new Set()
+      };
+      p.smS2Slash = { x:p.x, y:p.y-8, ang, arc, r:R, t:0, dur:0.32 };
+      /* 强化下一次普攻 */
+      p.smEmpAtk = true;
+      p.smEmpT = 5.0;
+      G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:arc, r:R, t:0, dur:.28, color:'#1874e8'});
+      G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:arc*.92, r:R*.86, t:0, dur:.24, color:'#2bb8ff'});
+      G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:arc*.78, r:R*.72, t:0, dur:.18, color:'#dff6ff'});
+      /* 沿弧形界壁迸发幽蓝枯枝灵焰粒子 */
+      for(let i=-4;i<=4;i++){
+        const ba = ang + i*0.23;
+        const bx = p.x + Math.cos(ba)*68, by = p.y + Math.sin(ba)*68;
+        G.parts.push(mkPart(bx, by-4, i%2?'#2bb8ff':'#dff6ff', {sp:rand(55,120), life:rand(.22,.42), size:2, g:-35}));
+      }
+      flash('#2bb8ff', .14);
     },
     tick(){},
     expire(){}
@@ -5293,6 +6020,7 @@ function updateBattle(dt){
   updateGuard(p,dt);
   updateBlade(p,dt,combatActive);
   updateDf(p,dt);
+  updateSiming(p,dt);
   if(Admin.on && Admin.noCd){ p.skillCd=0; p.skill2Cd=0; p.s2.cd=0; p.ult=100; p.dashCd=0;
     p.blade3Cd=0; p.df3Cd=0; if(p.bladeQ){ p.bladeQ.unlockT=0; } }
   if(p.skill2T>0 && combatActive){
@@ -5326,6 +6054,11 @@ function updateBattle(dt){
   if(p.pw.id==='karma' && p.skillT>0) spd *= .92;
   if(p.pw.id==='war' && p.skill2T>0) spd *= 1.2;
   if(p.pw.id==='df' && (p.dfHasteT||0)>0) spd *= (1 + 0.55 * (p.dfHasteT / 2.2));
+  const smOnPath = isSimingOnPath(p);
+  if(smOnPath){
+    const inWallBridge = !!blockAt(p.x, p.y-8, 2);
+    spd *= (inWallBridge ? 1.95 : 1.65);
+  }
   if(p.dashT>0){
     p.dashT -= dt;
     if(p.pw.id!=='space'){ p.x += p.dashX*330*dt; p.y += p.dashY*330*dt; }
@@ -5337,7 +6070,7 @@ function updateBattle(dt){
     p.x += p.vx*dt; p.y += p.vy*dt;
   }
   p.x = clamp(p.x, 14, G.arena.w-14); p.y = clamp(p.y, 20, G.arena.h-14);
-  resolveBlocks(p);
+  if(!smOnPath) resolveBlocks(p);
   const spdNow = Math.hypot(p.vx,p.vy);
   if(spdNow > 12 || p.dashT>0){
     p.trailT = (p.trailT||0) - dt;
@@ -5370,7 +6103,7 @@ function updateBattle(dt){
   if(I.dashReq){ I.dashReq=false; if(!isThreeSkillHero(p.pw.id)) tryDash(p); }
   if(I.skillReq){ I.skillReq=false; trySkill(p); }
   if(I.skill2Req){ I.skill2Req=false; trySkill2(p); }
-  if(I.ultReq){ I.ultReq=false; if(p.pw.id==='blade') tryBlade3(p); else if(p.pw.id==='df') tryDfS3(p); else tryUlt(p); }
+  if(I.ultReq){ I.ultReq=false; if(p.pw.id==='blade') tryBlade3(p); else if(p.pw.id==='df') tryDfS3(p); else if(p.pw.id==='siming') trySimingS3(p); else tryUlt(p); }
   if(I.atk && p.atkCd<=0) doAttack(p);
   healPlayer(HERO_BALANCE.passiveRegen*dt);
   if(p.pw.id==='life'){
@@ -5479,6 +6212,7 @@ function updateEnemies(dt){
     e.slow = Math.max(0,e.slow-dt); e.weak = Math.max(0,e.weak-dt);
     e.stun = Math.max(0,(e.stun||0)-dt);
     if((e.dfMarkT||0)>0) e.dfMarkT = Math.max(0, e.dfMarkT - dt);
+    if((e.smMarkT||0)>0) e.smMarkT = Math.max(0, e.smMarkT - dt);
     if((e.dfAsSlowT||0)>0) e.dfAsSlowT = Math.max(0, e.dfAsSlowT - dt);
     const asMul = (e.dfAsSlowT||0)>0 ? 0.95 : 1;
     e.touchCd -= dt*asMul*(orderFlameActive && !rangedEnemy ? .25 : 1);
@@ -5749,6 +6483,7 @@ function renderBattle(){
   const oy = -Math.round(G.cam.y) + (sh? Math.round(rand(-sh,sh)*.45) : 0);
   c.save(); c.translate(ox, oy);
   drawArena();
+  drawSimingGround();
   if(Input.atk) drawRangeCircle(c, G.player);  /* 仅按住普攻时显示射程圈 */
   drawMonsterFx(false);
   drawCore();
@@ -5817,6 +6552,7 @@ function renderBattle(){
   }
   drawMonsterFx(true);
   drawSkill2Fx();
+  drawSimingFx();
   c.restore();
   drawFx();
   drawTransit();
@@ -5926,6 +6662,19 @@ function updateHud(){
     if((p.dfDrT||0)>0) seg.push(`暗杀减伤 ${p.dfDrT.toFixed(1)}s`);
     pTxt = seg.join(' · ');
     pCol = marks>=3 ? '#ffd76b' : p.pw.color;
+  } else if(p.pw.id==='siming'){
+    pShow = true;
+    const seg = [];
+    if((p.smShenwuT||0)>0) seg.push(`神巫斩杀 ${p.smShenwuT.toFixed(1)}s`);
+    if(p.smPath) seg.push(`往生途·按M瞬移 ${Math.max(0, p.smPath.dur - p.smPath.t).toFixed(1)}s`);
+    if(p.smEmpAtk && (p.smEmpT||0)>0) seg.push('寂无器·强化普攻');
+    if(p.smLinks && p.smLinks.length) seg.push(`魂链×${p.smLinks.length}`);
+    if(p.smSpirits && p.smSpirits.length) seg.push(`灵体×${p.smSpirits.length}`);
+    if(!seg.length) seg.push('鸣戈 · 普攻建立魂链');
+    pTxt = seg.join(' · ');
+    pCol = (p.smShenwuT||0)>0 || p.smPath ? '#dff6ff' : p.pw.color;
+    const skName = p.smPath ? '往生途·瞬移' : p.pw.skill.name;
+    if(S.skName!==skName){ D.skillN.textContent=skName; S.skName=skName; }
   }
   const fateTxt=fateHudText(), scrollTxt=scrollHudText();
   if(fateTxt || scrollTxt){
@@ -5979,7 +6728,7 @@ function updateHud(){
 
   let ulShow=false, ulTxt='';
   if(isThreeSkillHero(p.pw.id)){
-    const s3cd = p.pw.id==='df' ? (p.df3Cd||0) : (p.blade3Cd||0);
+    const s3cd = p.pw.id==='df' ? (p.df3Cd||0) : p.pw.id==='siming' ? (p.sm3Cd||0) : (p.blade3Cd||0);
     if(s3cd>0){ ulShow=true; ulTxt = s3cd<1 ? `${s3cd.toFixed(2)}` : `${Math.ceil(s3cd)}`; }
   } else if(p.ult<100){
     ulShow=true; ulTxt = Math.floor(p.ult)+'%';
@@ -5989,11 +6738,13 @@ function updateHud(){
   if(ulShow && S.ulTxt!==ulTxt){ D.ul.textContent=ulTxt; S.ulTxt=ulTxt; }
   if(S.ulReady!==ulReadyEff){ D.ultBtn.classList.toggle('ready', ulReadyEff); S.ulReady=ulReadyEff; }
 
-  if(S.dfGlow!==dfGlow){
-    D.skillBtn.classList.toggle('df-glow', dfGlow);
+  const smS1Glow = p.pw.id==='siming' && !!p.smPath;
+  const s1GlowEff = dfGlow || smS1Glow;
+  if(S.dfGlow!==dfGlow || S.smS1Glow!==smS1Glow){
+    D.skillBtn.classList.toggle('df-glow', s1GlowEff);
     D.s2Btn.classList.toggle('df-glow', dfGlow);
     D.ultBtn.classList.toggle('df-glow', dfGlow);
-    S.dfGlow=dfGlow;
+    S.dfGlow=dfGlow; S.smS1Glow=smS1Glow;
   }
 }
 let toastT=0;
