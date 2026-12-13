@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07070d">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>崩解世界 · 权能修复者 · 2026.11.20.1</title>
+<title>崩解世界1.0.2</title>
 <style>
 :root{
   --accent:#a86bff; --accent2:#5b2bbf; --accent-soft:rgba(168,107,255,.18);
@@ -134,6 +134,7 @@ text-shadow:0 3px 0 #000,0 0 22px var(--accent-soft)}
 #hud .pause{pointer-events:auto;width:38px;height:38px;display:grid;place-items:center;border:2px solid var(--line);
   background:var(--panel);color:var(--dim);font-size:16px;cursor:pointer}
 #hud .vitals{position:absolute;left:calc(10px + var(--safe-l));bottom:calc(12px + var(--safe-b));width:min(46%,320px)}
+#hud-power,#hud-passive,#hud .vitals .bar{display:none!important}
 #hud .bar{position:relative;height:clamp(12px,2.6vmin,18px);border:2px solid #000;background:#1a1220;overflow:hidden;margin-bottom:5px}
 #hud .bar i{position:absolute;inset:0;transform-origin:left;transition:transform .18s}
 #hud .hp i{background:linear-gradient(180deg,#ff6b81,#c22547)}
@@ -566,7 +567,7 @@ const dist2 = (ax,ay,bx,by) => (ax-bx)**2 + (ay-by)**2;
 const angDelta = (cur,want) => ((want-cur+Math.PI*3) % TAU) - Math.PI;
 const TURN = { max:16, boostMul:2.2, slowR:.55, min:2.0, snap:.012 };
 // 全体英雄基础强化：提高输出、生存、机动性。
-const HERO_BALANCE = Object.freeze({ hp:145, damageMul:1.2, attackCooldownMul:.9, moveSpeed:102, dashCooldown:1.0,
+const HERO_BALANCE = Object.freeze({ hp:145, damageMul:1.6, attackCooldownMul:.9, moveSpeed:102, dashCooldown:1.0,
   passiveRegen:2, killHeal:4, eliteKillHeal:10, bossKillHeal:24, waveClearHeal:.10 });
 function angApproach(cur, want, dt, boost){
   const d = angDelta(cur, want), ad = Math.abs(d);
@@ -722,11 +723,22 @@ const POWERS = [
       desc:'1段：掷出玄冥神戈划开往生之路造成伤害，碰墙或生死界壁加速并造成额外伤害，在路上无视地形穿墙并大幅加速；2段（再按M）：直接位移到武器位置并唤回魂戈，叠加4秒神巫状态（普攻斩杀残血）。三技能制（M/K/L）。' },
     skill2:{ name:'寂无器', duration:4.5, cooldown:7,
       desc:'挥戈横扫前方造成伤害、减速并击退非Boss敌人，留下生死界壁对触碰敌人挂生死印记并造成额外伤害；强化下次普攻+50%伤害并回血，魂链可同时连接最多3名印记目标共享额外伤害与回复。' },
-    skill3:{ name:'魂归忘忧', duration:8, cooldown:16,
+    skill3:{ name:'魂归忘忧', duration:8, cooldown:5,
       desc:'释放瞬间即叠加8秒神巫状态（普攻斩杀10%以下残血）；神巫之力全开从天而降，对周围敌人造成高额伤害与0.5秒击退，命中敌人回复大量生命（命中越多回复越高）并为每个命中目标凝聚高攻速灵体协同作战8秒（数量无上限）。' },
-    brief:'战士 · 魂链斩杀 · 穿墙瞬移' }
+    brief:'战士 · 魂链斩杀 · 穿墙瞬移' },
+  { id:'xingzun', name:'星尊', color:'#ffd740', color2:'#1b1d4a', metal:'#fff4c2', hp:165, moveSpeedMul:1.06,
+    weapon:'星陨圣枪', tagline:'星辰为印，穹宇归爆',
+    atk:{mode:'melee', dmg:32, cd:.40, range:68, arc:1.5, kb:45},
+    passive:'星印：普攻或技能命中敌人叠加1层星之印记。',
+    skill:{ name:'穿星', duration:.2, cooldown:.2,
+      desc:'穿过锁定的敌人，伤害宽度同司命1技能，命中叠加3层星印并造成124点伤害，冷却0.2秒，0.5秒内不能对同一个敌人释放，释放获得50真实护盾。三技能制（M/K/L）。' },
+    skill2:{ name:'引星', duration:2.5, cooldown:5,
+      desc:'以星辰之力将所有带有星印的敌人减速75%并造成124点伤害。' },
+    skill3:{ name:'星爆', duration:.5, cooldown:0,
+      desc:'引爆所有星印，每个星印造成200%基础伤害；星印达到4个组成四星连，额外造成400%基础伤害与已损生命值12%真实伤害；达到7个组成七芒星，额外造成900%基础伤害与已损生命值30%真实伤害。' },
+    brief:'刺客 · 星印叠层 · 七芒星爆' }
 ];
-const isThreeSkillHero = id => id==='blade' || id==='df' || id==='siming';
+const isThreeSkillHero = id => id==='blade' || id==='df' || id==='siming' || id==='xingzun';
 /* ===== 王者荣耀六神装装备系统（全英雄差异化出装） ===== */
 const EQUIP_ITEMS = [
   /* 移动 */
@@ -741,8 +753,8 @@ const EQUIP_ITEMS = [
     statTxt:'移速+15% · 冷却+15%', passive:'静谧：大幅缩短各技能冷却，适合技能型英雄' },
   /* 打野 */
   { id:'jungle', name:'贪婪之噬', icon:'🗡️', cat:'jungle', cost:360,
-    stats:{ dmg:.18, cdr:.10, spd:.08, killGold:16 },
-    statTxt:'伤害+18% · 冷却+10% · 移速+8%', passive:'打野赏金：每次击杀额外获得 16 金币' },
+    stats:{ dmg:.18, cdr:.10, spd:.08, jungleDmg:true },
+    statTxt:'伤害+18% · 冷却+10% · 移速+8%', passive:'磨砺：每次击杀叠1层增伤（最高30层），每层额外+2%伤害（最高+60%）' },
   { id:'jungle_tank', name:'巨人之握', icon:'🔥', cat:'jungle', cost:360,
     stats:{ hp:120, dmg:.12, dr:.08, killGold:16 },
     statTxt:'生命+120 · 伤害+12% · 减伤+8%', passive:'肉野赏金：兼顾坦度与发育，击杀额外得 16 金币' },
@@ -751,8 +763,8 @@ const EQUIP_ITEMS = [
     stats:{ dmg:.22, hp:80, cdr:.15, pen:.25 },
     statTxt:'伤害+22% · 生命+80 · 冷却+15% · 穿透+25%', passive:'切割：战士/刺客核心起手装，兼顾穿透与减CD' },
   { id:'mosh', name:'末世', icon:'🗡️', cat:'atk', cost:560,
-    stats:{ dmg:.20, atkSpd:.28, lifesteal:.16 },
-    statTxt:'伤害+20% · 攻速+28% · 吸血+16%', passive:'破败：高频普攻附带持续吸血与高额攻速' },
+    stats:{ dmg:.20, atkSpd:.28, lifesteal:.16, mosh:true },
+    statTxt:'伤害+20% · 攻速+28% · 吸血+16%', passive:'破败：普攻与司命魂链命中附带目标当前生命值8%物理伤害' },
   { id:'lightning', name:'闪电匕首', icon:'🌩️', cat:'atk', cost:500,
     stats:{ atkSpd:.35, crit:.20, spd:.08 },
     statTxt:'攻速+35% · 暴击+20% · 移速+8%', passive:'电弧：极致攻速与机动拉满，普攻流核心' },
@@ -803,20 +815,21 @@ const EQUIP_ITEMS = [
 ];
 const EQUIP_MAP = Object.fromEntries(EQUIP_ITEMS.map(x=>[x.id,x]));
 const HERO_RECOMMENDED = {
-  siming: { label:'神巫宗师流', items:['jungle','boots_res','axe','mosh','trinity','mingdao'] },
-  df:     { label:'瞬杀刺客流', items:['jungle','boots_res','axe','pojun','sky','mingdao'] },
-  blade:  { label:'狂暴暴击流', items:['boots_atk','axe','ie','blood','pojun','mingdao'] },
-  war:    { label:'攻速狂战流', items:['boots_atk','mosh','blood','ie','sky','revive'] },
-  karma:  { label:'业报法爆流', items:['boots_cd','echo','mask','hat','vamp_book','mingdao'] },
-  time:   { label:'极速满CD流', items:['boots_cd','mask','frozen','hat','echo','revive'] },
-  life:   { label:'永生续航流', items:['boots_res','vamp_book','phoenix','frozen','hat','revive'] },
-  fate:   { label:'暴击赌命流', items:['boots_atk','lightning','ie','trinity','pojun','mingdao'] },
-  order:  { label:'破甲审判流', items:['boots_cd','axe','pen_hammer','hat','sky','revive'] },
-  space:  { label:'灵动法穿流', items:['boots_cd','echo','mask','hat','sky','mingdao'] },
-  void:   { label:'暗影法吸流', items:['boots_cd','vamp_book','mask','hat','phoenix','mingdao'] }
+  siming: { label:'神巫破军流', items:['jungle','mosh','sky','mingdao','pojun','boots_cd'] },
+  xingzun:{ label:'星爆穿刺流', items:['jungle','axe','trinity','pojun','mingdao','boots_res'] },
+  df:     { label:'瞬杀刺客流', items:['jungle','axe','pojun','sky','mingdao','boots_res'] },
+  blade:  { label:'狂暴暴击流', items:['axe','ie','blood','pojun','mingdao','boots_atk'] },
+  war:    { label:'攻速狂战流', items:['mosh','blood','ie','sky','revive','boots_atk'] },
+  karma:  { label:'业报法爆流', items:['echo','mask','hat','vamp_book','mingdao','boots_cd'] },
+  time:   { label:'极速满CD流', items:['mask','frozen','hat','echo','revive','boots_cd'] },
+  life:   { label:'永生续航流', items:['vamp_book','phoenix','frozen','hat','revive','boots_res'] },
+  fate:   { label:'暴击赌命流', items:['lightning','ie','trinity','pojun','mingdao','boots_atk'] },
+  order:  { label:'破甲审判流', items:['axe','pen_hammer','hat','sky','revive','boots_cd'] },
+  space:  { label:'灵动法穿流', items:['echo','mask','hat','sky','mingdao','boots_cd'] },
+  void:   { label:'暗影法吸流', items:['vamp_book','mask','hat','phoenix','mingdao','boots_cd'] }
 };
 function currentHeroId(){
-  return (G.player && G.player.pw && G.player.pw.id) || (Save && Save.data && Save.data.power) || 'karma';
+  return G.power || (G.player && G.player.pw && G.player.pw.id) || (Save && Save.data && Save.data.power) || 'karma';
 }
 function getHeroRecommended(id){
   const hid = id || currentHeroId();
@@ -830,7 +843,7 @@ function getEquipped(){
 function computeEquipFx(){
   const list = getEquipped();
   const fx = { hp:0, dmgMul:1, atkSpd:0, cdr:0, spd:0, pen:0, crit:0, critDmg:0, lifesteal:0, dr:0,
-    healBonus:0, killGold:0, zongshi:false, pojun:false, mingdao:false, revive:false };
+    healBonus:0, killGold:0, jungleDmg:false, mosh:false, zongshi:false, pojun:false, mingdao:false, revive:false };
   const seenUnique = new Set();
   for(const id of list){
     const it = EQUIP_MAP[id]; if(!it) continue;
@@ -849,6 +862,8 @@ function computeEquipFx(){
       fx.dr += s.dr||0;
       fx.healBonus += s.healBonus||0;
       fx.killGold += s.killGold||0;
+      if(s.jungleDmg) fx.jungleDmg = true;
+      if(s.mosh) fx.mosh = true;
       if(s.zongshi) fx.zongshi = true;
       if(s.pojun) fx.pojun = true;
       if(s.mingdao) fx.mingdao = true;
@@ -864,12 +879,45 @@ function computeEquipFx(){
   fx.spdMul = 1 + fx.spd;
   return fx;
 }
+const HERO_MAX_LV = 15;
+function heroLvHpBonus(p){
+  const lv = (p && p.lv) ? p.lv : 1;
+  const base = (p && p.pw && p.pw.hp) || HERO_BALANCE.hp;
+  return Math.round(base * (lv - 1) * 0.03);   /* 每级 +3% 基础生命 */
+}
+function heroLvDamageMul(p){
+  const lv = (p && p.lv) ? p.lv : 1;
+  return 1 + (lv - 1) * 0.025;                 /* 每级 +2.5% 伤害 */
+}
+function heroLvSpdMul(p){
+  const lv = (p && p.lv) ? p.lv : 1;
+  return 1 + (lv - 1) * 0.008;                 /* 每级 +0.8% 移速 */
+}
+function grantHeroXp(p, amt){
+  if(!p || p.dead || !amt || (p.lv||1) >= HERO_MAX_LV) return;
+  p.lv = p.lv || 1;
+  p.xp = (p.xp || 0) + amt;
+  p.xpNext = p.xpNext || (80 + p.lv * 35);
+  let leveled = false;
+  while(p.lv < HERO_MAX_LV && p.xp >= p.xpNext){
+    p.xp -= p.xpNext;
+    p.lv++;
+    p.xpNext = 80 + p.lv * 35;
+    leveled = true;
+  }
+  if(leveled){
+    syncPlayerEquipStats(p);
+    burst(p.x, p.y - 8, 16, '#ffd740', 140);
+    G.slashes.push({x:p.x, y:p.y-8, a:0, arc:TAU, r:30, t:0, dur:.35, color:'#ffd740'});
+    toast(`等级提升 · Lv.${p.lv}`);
+  }
+}
 function syncPlayerEquipStats(p){
   if(!p) return;
   const fx = computeEquipFx();
   const prevMax = p.hpMax || (p.pw.hp||HERO_BALANCE.hp);
   const baseHp = p.pw.hp || HERO_BALANCE.hp;
-  const newMax = Math.round(baseHp + fx.hp);
+  const newMax = Math.round(baseHp + heroLvHpBonus(p) + fx.hp);
   p.equipFx = fx;
   p.hpMax = newMax;
   if(newMax > prevMax) p.hp = Math.min(newMax, p.hp + (newMax - prevMax));
@@ -1250,22 +1298,22 @@ function resolveEnemyBlocks(e){
   return true;
 }
 const ETYPES = {
-  grunt:    { hp:46, spd:46, r:7, dmg:9, color:'#e0574f', dark:'#7c1f24', score:1, name:'故障游兵' },
-  shooter:  { hp:38, spd:38, r:7, dmg:8, color:'#e0a04f', dark:'#7c4f14', score:1, name:'投射畸体',
+  grunt:    { hp:6000, spd:46, r:7, dmg:9, color:'#e0574f', dark:'#7c1f24', score:1, name:'故障游兵' },
+  shooter:  { hp:5600, spd:38, r:7, dmg:8, color:'#e0a04f', dark:'#7c4f14', score:1, name:'投射畸体',
               shoot:{cd:1.9, spd:170, dmg:9, r:4} },
-  brute:    { hp:150, spd:30, r:12, dmg:18, color:'#7f5ad6', dark:'#341f66', score:3, name:'重装残块',
+  brute:    { hp:8000, spd:30, r:12, dmg:18, color:'#7f5ad6', dark:'#341f66', score:3, name:'重装残块',
               armor:.25, charge:{cd:4.2, spd:250, dur:.8} },
-  glitch:   { hp:34, spd:66, r:6, dmg:7, color:'#4fe0c8', dark:'#12665c', score:2, name:'闪现噪点',
+  glitch:   { hp:5200, spd:66, r:6, dmg:7, color:'#4fe0c8', dark:'#12665c', score:2, name:'闪现噪点',
               blink:{cd:2.4} },
-  mirror:   { hp:104, spd:54, r:8, dmg:11, color:'#a99aff', dark:'#44356f', score:3, name:'镜像守卫',
+  mirror:   { hp:6800, spd:54, r:8, dmg:11, color:'#a99aff', dark:'#44356f', score:3, name:'镜像守卫',
               armor:.12, blink:{cd:3.6}, shoot:{cd:3.2, spd:185, dmg:9, r:4, burst:2} },
-  siphon:   { hp:138, spd:40, r:10, dmg:12, color:'#63c6a0', dark:'#174d43', score:3, name:'生命汲取者',
+  siphon:   { hp:7600, spd:40, r:10, dmg:12, color:'#63c6a0', dark:'#174d43', score:3, name:'生命汲取者',
               armor:.08, regen:3.5 },
-  sentinel: { hp:116, spd:30, r:9, dmg:10, color:'#e7a45d', dark:'#70401f', score:3, name:'熔断哨卫',
+  sentinel: { hp:7200, spd:30, r:9, dmg:10, color:'#e7a45d', dark:'#70401f', score:3, name:'熔断哨卫',
               armor:.18, shoot:{cd:2.5, spd:160, dmg:8, r:4, burst:3} },
-  boss:     { hp:1100, spd:34, r:22, dmg:26, color:'#ff4d6a', dark:'#5c0d20', score:20, name:'崩解之核·守望者',
+  boss:     { hp:45000, spd:34, r:22, dmg:26, color:'#ff4d6a', dark:'#5c0d20', score:20, name:'崩解之核·守望者',
               armor:.35, boss:true, shoot:{cd:1.5, spd:200, dmg:14, r:5, burst:5} },
-  finalboss:{ hp:3400, spd:36, r:27, dmg:23, color:'#e85a9d', dark:'#4a1239', score:80, name:'世界崩解体·终末核心',
+  finalboss:{ hp:95000, spd:36, r:27, dmg:23, color:'#e85a9d', dark:'#4a1239', score:80, name:'世界崩解体·终末核心',
               armor:.28, boss:true, shoot:{cd:1.3, spd:210, dmg:13, r:5, burst:7} }
 };
 const SAVE_KEY = 'collapse_world_save_v1';
@@ -1789,7 +1837,7 @@ const W2S = (wx,wy) => ({ x:(wx-G.cam.x)*G.scale, y:(wy-G.cam.y)*G.scale });
 const Input = {
   keys:{}, mx:0, my:0, mdown:false, hasMouse:false,
   stick:{on:false, id:null, ox:0, oy:0, x:0, y:0, dx:0, dy:0},
-  ind:{on:false, slot:null, pointerId:null, ox:0, oy:0, dx:0, dy:0, dragged:false, ang:0, dist:0.5, cancel:false, castAng:null, castHoldT:0},
+  ind:{on:false, slot:null, pointerId:null, ox:0, oy:0, dx:0, dy:0, dragged:false, ang:0, dist:0.5, cancel:false, castAng:null, castDist:0.7, castManual:false, castHoldT:0},
   atk:false, dashReq:false, skillReq:false, skill2Req:false, ultReq:false, guardReq:false,
   move:{x:0, y:0}, aim:{x:1, y:0}
 };
@@ -1888,6 +1936,36 @@ function resetIndicator(){
     const b = $(s); if(b){ b.classList.remove('aiming','canceling'); }
   }
 }
+function isSkillSlotReady(p, slot){
+  if(!p || p.dead) return false;
+  const id = p.pw ? p.pw.id : '';
+  const noCd = isNoCd();
+  const dfGlow = id==='df' && (p.dfMarks||0)>=3;
+  if(slot==='s1'){
+    if(id==='siming' && p.smPath) return true;
+    if(id==='blade'){
+      if(p.lunge || (p.bladeQ && p.bladeQ.charging>0)) return false;
+      if(noCd) return true;
+      return (p.skillCd||0)<=0 && (!p.bladeQ || (p.bladeQ.unlockT||0)<=0);
+    }
+    return noCd || (p.skillCd||0)<=0 || dfGlow;
+  }
+  if(slot==='s2'){
+    if(!Settings.data.skill2On && !isThreeSkillHero(id)) return false;
+    if(id==='war') return noCd || (p.skill2Cd||0)<=0;
+    const def = typeof s2Def==='function' ? s2Def(p) : null;
+    if(p.s2 && p.s2.phase==='active' && def && def.second) return true;
+    return noCd || !p.s2 || (p.s2.cd||0)<=0 || dfGlow;
+  }
+  if(slot==='s3'){
+    if(isThreeSkillHero(id)){
+      const s3cd = id==='df' ? (p.df3Cd||0) : id==='siming' ? (p.sm3Cd||0) : id==='xingzun' ? (p.xz3Cd||0) : (p.blade3Cd||0);
+      return noCd || s3cd<=0 || dfGlow;
+    }
+    return noCd || (p.ult||0)>=100;
+  }
+  return false;
+}
 function bindSkillIndicator(sel, slot){
   const el = $(sel); if(!el) return;
   const isCancelPos = (cx, cy)=>{
@@ -1899,9 +1977,10 @@ function bindSkillIndicator(sel, slot){
   el.addEventListener('pointerdown', e=>{
     if(G.screen!=='battle' || !G.running || G.paused) return;
     e.preventDefault(); e.stopPropagation();
+    const p = G.player;
+    if(!isSkillSlotReady(p, slot)) return;
     const ind = Input.ind;
     if(ind.on) resetIndicator();
-    const p = G.player;
     ind.on = true; ind.slot = slot; ind.pointerId = e.pointerId;
     ind.ox = e.clientX; ind.oy = e.clientY;
     ind.dx = 0; ind.dy = 0; ind.dragged = false; ind.cancel = false;
@@ -1933,18 +2012,19 @@ function bindSkillIndicator(sel, slot){
     const canceled = ind.cancel;
     const dragged = ind.dragged;
     const ang = ind.ang;
+    const dist = ind.dist;
     const sl = ind.slot;
     try{ if(el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); }catch(_){}
     resetIndicator();
     if(canceled || !G.player) return;
-    if(dragged){
-      Input.ind.castAng = ang;
-      Input.ind.castHoldT = 0.12;
-      G.player.aimAng = ang;
-      G.player.aimX = Math.cos(ang);
-      G.player.aimY = Math.sin(ang);
-      G.player.face = G.player.aimX < 0 ? -1 : 1;
-    }
+    Input.ind.castAng = ang;
+    Input.ind.castDist = dist;
+    Input.ind.castManual = dragged;
+    Input.ind.castHoldT = 0.35;
+    G.player.aimAng = ang;
+    G.player.aimX = Math.cos(ang);
+    G.player.aimY = Math.sin(ang);
+    G.player.face = G.player.aimX < 0 ? -1 : 1;
     if(sl==='s1') Input.skillReq = true;
     else if(sl==='s2') Input.skill2Req = true;
     else if(sl==='s3') Input.ultReq = true;
@@ -2295,6 +2375,23 @@ const WEAPON_DEFS = {
     s.ln(32,25,31,29,1,'#2bb8ff');
     s.ln(29,24,26,27,1,'#1874e8');
     s.d(25,28,'#2bb8ff');
+  }},
+  xingzun:{ frames:32, rotate:true, render(g){
+    const s=S(g);
+    /* 星尊·星陨圣枪：深空星蓝枪柄 + 鎏金星环护手 + 炽金星芒枪锋 */
+    s.ln(3,22,31,22,3,'#12163b');
+    s.ln(4,22,30,22,1,'#4d6bff');
+    s.d(10,22,'#ffd740'); s.d(20,22,'#ffd740');
+    /* 星环护手 */
+    s.r(27,19,5,7,'#3a2f7a');
+    s.ln(29,17,29,27,1,'#ffd740');
+    s.d(29,22,'#fff8dc');
+    /* 星芒枪锋 */
+    s.ln(32,22,43,22,3,'#e6a800');
+    s.ln(33,22,44,22,1,'#fff8dc');
+    s.ln(32,20,38,21,1,'#ffd740');
+    s.ln(32,24,38,23,1,'#ffd740');
+    s.d(44,22,'#ffffff');
   }}
 };
 function computeBladeGeo(canvas, grip){
@@ -2405,6 +2502,9 @@ function powerAmbient(p,cx,cy,t){
       case 'siming':
         px(x,y,2,2,i%2?'#2bb8ff':'#dff6ff',al); px(x+1,y-1,1,1,'#ffffff',al*.85);
         if(i%3===0) ring(x,y,2.2,'#00e5ff',al*.5,1); break;
+      case 'xingzun':
+        px(x,y,2,2,i%2?'#ffd740':'#9bb8ff',al); px(x,y-1,1,1,'#ffffff',al*.9);
+        if(i%3===0) ring(x,y,2.2,'#ffd740',al*.55,1); break;
       default: /* void */
         px(x,y,2,2,'#e2d2ff',al*.8); px(x+2,y+2,1,1,'#a86bff',al*.5); break;
     }
@@ -2685,7 +2785,8 @@ function drawHero(p){
   let sx=1, sy=1, rot=0;
   if(dashing){ rot=Math.atan2(p.dashY,p.dashX); sx=1.45; sy=0.74; }
   else { const k = moving ? Math.sin(roll*2)*0.11 : Math.sin(t*2.2)*0.035; sx=1+k; sy=1-k; }
-  const hop = moving ? Math.abs(Math.sin(roll))*3.6 : Math.sin(t*2.2)*0.9;
+  const xzVaultHop = (p.xzVault && p.xzVault.dur>0) ? Math.sin(clamp(p.xzVault.t/p.xzVault.dur,0,1)*Math.PI)*15 : 0;
+  const hop = xzVaultHop > 0 ? xzVaultHop : (moving ? Math.abs(Math.sin(roll))*3.6 : Math.sin(t*2.2)*0.9);
   const rec = p.swing>0 ? Math.sin(p.swing*Math.PI)*2.4 : 0;
   const hs  = p.hitShake>0 ? p.hitShake : 0;
   const ang0 = p.aimAng||0;
@@ -2769,6 +2870,98 @@ function drawHero(p){
   if(P.id==='karma' && p.skillT>0) drawReaper(p, cx, cy);
   drawWeapon(p, cx, cy);
   drawHeroOverlay(p, cx, cy, rx, ry, t);
+  drawHeroOverheadBar(p, cx, cy);
+}
+function drawKingHpBar(cx, topY, hp, hpMax, shield, trueShield, lv, isEnemy, isBoss){
+  const bw = isBoss ? 66 : isEnemy ? 42 : 54;
+  const bh = isEnemy && !isBoss ? 5 : 7;
+  const hasBadge = !isEnemy;                     /* 仅英雄显示左侧圆形等级徽章，怪物无等级 */
+  const badgeR = 6.5;
+  const bx = hasBadge ? Math.round(cx - (bw + badgeR) / 2 + badgeR) : Math.round(cx - bw / 2);
+  const by = Math.round(topY);
+  const vHp  = Math.max(0, hp||0);
+  const vSh  = Math.max(0, shield||0);
+  const vTsh = Math.max(0, trueShield||0);
+  const cap  = Math.max(hpMax||1, vHp + vSh + vTsh);
+  const wHp  = (vHp  / cap) * bw;
+  const wSh  = (vSh  / cap) * bw;
+  const wTsh = (vTsh / cap) * bw;
+
+  /* 王者荣耀血条外框与底槽 */
+  px(bx-1, by-2, bw+2, bh+4, '#070a0f');
+  px(bx-1, by-1, bw+2, bh+2, isBoss ? '#59421c' : '#252e3d');
+  px(bx, by, bw, bh, '#121620');
+
+  let curX = bx;
+  if(wHp > 0){
+    const w = Math.min(bw, Math.max(1, wHp));
+    if(isEnemy){
+      px(curX, by, w, bh, '#ef4459');
+      px(curX, by, w, 1, '#ff8a96');
+      px(curX, by + bh - 1, w, 1, '#9e1a2a');
+    } else {
+      px(curX, by, w, bh, '#2ee660');
+      px(curX, by, w, 1, '#82ff9e');
+      px(curX, by + bh - 1, w, 1, '#159939');
+    }
+    curX += wHp;
+  }
+  if(wSh > 0){
+    const w = Math.min(bx + bw - curX, Math.max(1, wSh));
+    if(w > 0){
+      px(curX, by, w, bh, '#f7faff');
+      px(curX, by, w, 1, '#ffffff');
+      px(curX, by + bh - 1, w, 1, '#c7d3e3');
+    }
+    curX += wSh;
+  }
+  if(wTsh > 0){
+    const w = Math.min(bx + bw - curX, Math.max(1, wTsh));
+    if(w > 0){
+      px(curX, by, w, bh, '#ffd22b');
+      px(curX, by, w, 1, '#fff3a6');
+      px(curX, by + bh - 1, w, 1, '#c78c00');
+    }
+  }
+
+  /* 王者荣耀标志性黑竖刻度格线（小怪每1000血1格，每5格粗黑线） */
+  const stepVal = isEnemy ? (cap >= 20000 ? 5000 : 1000) : (cap > 400 ? 100 : 40);
+  const ticks = Math.min(14, Math.floor(cap / stepVal));
+  for(let i = 1; i <= ticks; i++){
+    const tx = Math.round(bx + (i * stepVal / cap) * bw);
+    if(tx <= bx + 1 || tx >= bx + bw - 1) continue;
+    const major = (i % 5 === 0);
+    px(tx, by, 1, major ? bh : Math.max(2, bh - 2), major ? '#070a0f' : 'rgba(7,10,15,0.72)');
+  }
+
+  /* 英雄专属：左侧王者荣耀圆形金边等级徽章 */
+  if(hasBadge){
+    const c = G.ctx;
+    const bcx = bx - badgeR + 1.5;
+    const bcy = by + bh / 2;
+    c.save();
+    c.beginPath();
+    c.arc(bcx, bcy, badgeR + 1, 0, TAU);
+    c.fillStyle = '#070a0f';
+    c.fill();
+    c.beginPath();
+    c.arc(bcx, bcy, badgeR, 0, TAU);
+    c.fillStyle = '#132238';
+    c.fill();
+    c.lineWidth = 1.1;
+    c.strokeStyle = '#d4b86a';
+    c.stroke();
+    c.font = 'bold 8px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#ffffff';
+    c.fillText(String(lv || 1), bcx, bcy + 0.5);
+    c.restore();
+  }
+}
+function drawHeroOverheadBar(p, cx, cy){
+  if(!p || p.dead) return;
+  drawKingHpBar(cx, cy - 23, p.hp, p.hpMax, p.shield, p.trueShield, p.lv || 1, false, false);
 }
 function drawReaper(p, x, y){
   const t=G.time, a = .22 + .08*Math.sin(t*4);
@@ -2789,6 +2982,7 @@ const WEAPON_GEO = {
   blade:{grip:16, r0:10},
   df:{grip:15, r0:9},
   siming:{grip:16, r0:10},
+  xingzun:{grip:16, r0:10},
   time:{grip:11, r0:5}, life:{grip:11, r0:5},
   fate:{grip:11, r0:5}, space:{grip:11, r0:5}, void:{grip:11, r0:5}
 };
@@ -3022,6 +3216,11 @@ function drawWeaponAura(p, hx, hy, base){
         ring(hx,hy+4,11,'#dff6ff',.55,1);
       }
       break; }
+    case 'xingzun': {
+      if((p.trueShield||0)>0){
+        ring(hx,hy,14+Math.sin(t*7)*1.2,'#ffd740',.55,1.3);
+      }
+      break; }
     case 'void': {
       for(let i=0;i<9;i++){
         const ph=(t*1.1+i/9)%1, rr=24*(1-ph)+4, a=t*1.5+i*TAU/9+ph*2.2;
@@ -3239,15 +3438,35 @@ function drawEnemy(e, ghostAlpha){
     line(x, yy-10-mr+3, x-3, yy-10-mr, '#2bb8ff', .95, 1.2);
     line(x-3, yy-10-mr, x, yy-10-mr-3, '#dff6ff', .95, 1.2);
   }
+  if((e.xzSlowT||0)>0){
+    ring(x, y+1, T.r+5, '#7aa2ff', .75, 1.5);
+    ring(x, y+1, T.r+2, '#ffd740', .45, 1);
+  }
+  if((e.xzMark||0)>0){
+    const m = e.xzMark;
+    const starCol = m>=7 ? '#fff08a' : m>=4 ? '#ffd740' : '#ffe484';
+    const showN = Math.min(7, m);
+    const span = (showN - 1) * 5;
+    const sy = yy - (T.boss ? 58 : 34) - Math.round(T.r * 0.35);
+    for(let i=0;i<showN;i++){
+      const sx = x - span/2 + i*5;
+      px(sx-1, sy, 3, 1, starCol);
+      px(sx, sy-1, 1, 3, starCol);
+      px(sx, sy, 1, 1, '#ffffff');
+    }
+    if(m>=4){
+      ring(x, yy-10, T.r + (m>=7 ? 7 : 5), m>=7 ? '#ffd740' : '#9bb8ff', .65 + .2*Math.sin(t*10), m>=7 ? 1.8 : 1.2);
+    }
+  }
   if(G.player && G.player.pw.id==='siming' && (G.player.smShenwuT||0)>0 && smIsExecutable(e)){
     const ep = 1 + Math.sin(t*14)*.18;
     ring(x, yy-10, (T.r+7)*ep, '#dff6ff', .95, 1.8);
     line(x-5, yy-15, x+5, yy-5, '#ff4d6d', .95, 1.8);
     line(x+5, yy-15, x-5, yy-5, '#ff4d6d', .95, 1.8);
   }
-  if(!T.boss && e.hp < e.hpMax){
-    px(x-T.r, yy-24-T.r*.4, T.r*2, 2, '#1a0f18');
-    px(x-T.r, yy-24-T.r*.4, Math.max(1,T.r*2*e.hp/e.hpMax), 2, '#ff5c7a');
+  if(e.hp > 0){
+    const barY = T.boss ? (yy - 50 - T.r * 0.25) : (yy - 27 - T.r * 0.35);
+    drawKingHpBar(x, barY, e.hp, e.hpMax, e.shield||0, e.trueShield||0, e.level || 1, true, !!T.boss);
   }
   drawEnemyStatus(e,x,y,x-Math.floor(_fxsp.w/2),yy-_fxsp.h,_fxsp,T,t,frozen);
 }
@@ -3445,30 +3664,76 @@ function drawRangeCircle(c,p){
   c.beginPath(); c.arc(p.x,p.y-8,realR,0,TAU); c.fill();
   c.restore();
 }
+function hexToRgba(hex, alpha){
+  if(!hex || hex[0]!=='#') return `rgba(64,212,255,${alpha})`;
+  let h = hex.slice(1);
+  if(h.length===3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  const n = parseInt(h, 16);
+  if(Number.isNaN(n)) return `rgba(64,212,255,${alpha})`;
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;
+}
 function getSkillIndicatorSpec(p, slot){
   const id = p.pw.id;
   if(id==='siming'){
-    if(slot==='s1') return p.smPath ? {type:'circle', r:68} : {type:'line', len:203, width:24};
+    if(slot==='s1') return p.smPath ? {type:'aura', r:68} : {type:'line', len:203, width:24};
     if(slot==='s2') return {type:'cone', r:162, arc:1.05};
     return {type:'circle', r:118};
   }
+  if(id==='xingzun'){
+    if(slot==='s1') return {type:'target', targetMode:'xz', r:155};
+    if(slot==='s2') return {type:'global', markOnly:true};
+    return {type:'global', markOnly:true};
+  }
   if(id==='df'){
-    if(slot==='s1') return {type:'circle', r:66};
-    if(slot==='s2') return {type:'line', len:155, width:20};
-    return {type:'circle', r:170};
+    if(slot==='s1') return {type:'circle', r:96};
+    if(slot==='s2') return {type:'line', len:175, width:18};
+    return {type:'target', targetMode:'df', r:360};
   }
   if(id==='blade'){
-    if(slot==='s1') return {type:'line', len:105, width:26};
-    if(slot==='s2') return {type:'circle', r:78};
-    return {type:'line', len:155, width:32};
+    if(slot==='s1') return {type:'line', len:115, width:28};
+    if(slot==='s2') return {type:'line', len:150, width:24};
+    return {type:'aura', r:64};
   }
-  if(slot==='s1'){
-    return p.pw.atk.mode==='ranged' ? {type:'line', len:heroRange(p.pw)+30, width:22} : {type:'circle', r:86};
+  if(id==='karma'){
+    if(slot==='s1') return {type:'aura', r:72};
+    if(slot==='s2') return {type:'line', len:165, width:16};
   }
-  if(slot==='s2'){
-    return {type:'line', len:130, width:24};
+  if(id==='time'){
+    if(slot==='s1') return {type:'global'};
+    if(slot==='s2') return {type:'aura', r:58};
   }
-  return {type:'circle', r:135};
+  if(id==='life'){
+    if(slot==='s1') return {type:'aura', r:82};
+    if(slot==='s2') return {type:'ground', range:135, r:56};
+  }
+  if(id==='fate'){
+    if(slot==='s1') return {type:'aura', r:70};
+    if(slot==='s2') return {type:'ground', range:150, r:52};
+  }
+  if(id==='order'){
+    if(slot==='s1') return {type:'aura', r:78};
+    if(slot==='s2') return {type:'square', range:92, size:76};
+  }
+  if(id==='space'){
+    if(slot==='s1') return {type:'aura', r:74};
+    if(slot==='s2') return {type:'ground', range:130, r:78};
+  }
+  if(id==='void'){
+    if(slot==='s1') return {type:'aura', r:70};
+    if(slot==='s2') return {type:'circle', r:84};
+  }
+  if(id==='war'){
+    if(slot==='s1') return {type:'circle', r:116};
+    if(slot==='s2') return {type:'aura', r:68};
+  }
+  /* 通用大招（八大权能 S3）按当前装配大招形态显示 */
+  if(slot==='s3'){
+    const uid = G.ult;
+    if(uid==='u_life') return {type:'aura', r:120};
+    if(uid==='u_space') return {type:'circle', r:160};
+    return {type:'global'};
+  }
+  return {type:'circle', r:100};
 }
 function drawSkillIndicator(c, p){
   const ind = Input.ind;
@@ -3476,15 +3741,55 @@ function drawSkillIndicator(c, p){
   const spec = getSkillIndicatorSpec(p, ind.slot);
   const cx = p.x, cy = p.y - 8;
   const ang = ind.ang;
-  const col = ind.cancel ? '#ff4d6a' : '#40d4ff';
+  const heroCol = '#40d4ff';
+  const heroMetal = '#dff6ff';
+  const col = ind.cancel ? '#ff4d6a' : heroCol;
   const fillCol = ind.cancel ? 'rgba(255,77,106,0.22)' : 'rgba(64,212,255,0.20)';
   c.save();
-  /* 王者荣耀外圈施法范围虚线圆 */
-  const outerR = spec.len || spec.r || 120;
-  c.strokeStyle = col; c.lineWidth = 1; c.globalAlpha = 0.45;
-  c.setLineDash([4, 4]);
-  c.beginPath(); c.arc(cx, cy, outerR, 0, TAU); c.stroke();
-  c.setLineDash([]);
+  /* 全场技能指示器：全场边界虚线框 + 按需高亮星印目标或全场敌人 */
+  if(spec.type==='global'){
+    const aw = G.arena.w, ah = G.arena.h;
+    c.strokeStyle = col;
+    c.lineWidth = 2; c.globalAlpha = 0.58;
+    c.setLineDash([8, 6]);
+    c.strokeRect(4, 4, aw - 8, ah - 8);
+    c.setLineDash([]);
+    const targets = spec.markOnly
+      ? G.enemies.filter(e => !e.dead && e.hp>0 && (e.xzMark||0)>0)
+      : G.enemies.filter(e => !e.dead && e.hp>0);
+    if(spec.markOnly && targets.length > 1){
+      c.strokeStyle = ind.cancel ? '#ff4d6a' : '#9bb8ff';
+      c.lineWidth = 1.4; c.globalAlpha = 0.7;
+      c.beginPath();
+      for(let i=0;i<targets.length;i++){
+        const e = targets[i];
+        if(i===0) c.moveTo(e.x, e.y-8); else c.lineTo(e.x, e.y-8);
+      }
+      c.stroke();
+    }
+    for(const e of targets){
+      const rr = e.r + 8;
+      c.strokeStyle = col;
+      c.lineWidth = 1.7; c.globalAlpha = 0.88;
+      c.beginPath(); c.arc(e.x, e.y-8, rr, 0, TAU); c.stroke();
+      if(spec.markOnly){
+        c.beginPath();
+        c.moveTo(e.x - rr - 4, e.y-8); c.lineTo(e.x + rr + 4, e.y-8);
+        c.moveTo(e.x, e.y-8 - rr - 4); c.lineTo(e.x, e.y-8 + rr + 4);
+        c.stroke();
+      }
+    }
+    c.restore();
+    return;
+  }
+  /* 非自身增益技能才画外圈施法范围虚线圆 */
+  if(spec.type!=='aura'){
+    const outerR = spec.range || spec.len || spec.r || 120;
+    c.strokeStyle = col; c.lineWidth = 1; c.globalAlpha = 0.45;
+    c.setLineDash([4, 4]);
+    c.beginPath(); c.arc(cx, cy, outerR, 0, TAU); c.stroke();
+    c.setLineDash([]);
+  }
   if(spec.type==='line'){
     const L = spec.len, hw = (spec.width||24)/2;
     c.translate(cx, cy); c.rotate(ang);
@@ -3499,9 +3804,96 @@ function drawSkillIndicator(c, p){
     c.lineTo(0, hw);
     c.closePath();
     c.fill(); c.stroke();
-    /* 中轴瞄准线 */
-    c.globalAlpha = 0.7; c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+    c.globalAlpha = 0.72; c.strokeStyle = heroMetal; c.lineWidth = 1;
     c.beginPath(); c.moveTo(4, 0); c.lineTo(L - 6, 0); c.stroke();
+  } else if(spec.type==='target'){
+    const R = spec.r || 155;
+    let tgt = null;
+    if(spec.targetMode==='df'){
+      let bestScore = Infinity;
+      for(const e of G.enemies){
+        if(e.dead || e.hp<=0) continue;
+        const d = Math.hypot(e.x-p.x, e.y-p.y);
+        if(d > R) continue;
+        const score = (e.hp / (e.hpMax||1)) + (d / 1200);
+        if(score < bestScore){ bestScore = score; tgt = e; }
+      }
+    } else {
+      const prevAng = p.aimAng;
+      p.aimAng = ang;
+      const picked = xzPickDashTarget(p);
+      p.aimAng = prevAng;
+      tgt = picked && picked.target && !picked.lockedOnly ? picked.target : null;
+    }
+    if(tgt){
+      const tx = tgt.x, ty = tgt.y - 8;
+      const dx = tx - cx, dy = ty - cy, d = Math.hypot(dx, dy) || 1;
+      c.globalAlpha = 0.85; c.strokeStyle = col; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(tx, ty); c.stroke();
+      if(spec.targetMode!=='df'){
+        const lx = tx + (dx/d)*Math.max(24, tgt.r + 16), ly = ty + (dy/d)*Math.max(24, tgt.r + 16);
+        c.globalAlpha = 0.65; c.setLineDash([3, 3]); c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(tx, ty); c.lineTo(lx, ly); c.stroke();
+        c.setLineDash([]);
+        c.beginPath(); c.arc(lx, ly, 5, 0, TAU); c.stroke();
+      }
+      const rr = tgt.r + 7;
+      c.globalAlpha = 0.95; c.strokeStyle = ind.cancel ? '#ff4d6a' : heroMetal; c.lineWidth = 1.8;
+      c.beginPath(); c.arc(tx, ty, rr, 0, TAU); c.stroke();
+      c.beginPath();
+      c.moveTo(tx - rr - 4, ty); c.lineTo(tx - rr + 2, ty);
+      c.moveTo(tx + rr - 2, ty); c.lineTo(tx + rr + 4, ty);
+      c.moveTo(tx, ty - rr - 4); c.lineTo(tx, ty - rr + 2);
+      c.moveTo(tx, ty + rr - 2); c.lineTo(tx, ty + rr + 4);
+      c.stroke();
+    } else {
+      c.globalAlpha = 0.45; c.strokeStyle = col; c.lineWidth = 1.4;
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(ang)*R, cy + Math.sin(ang)*R); c.stroke();
+      c.setLineDash([]);
+    }
+  } else if(spec.type==='ground'){
+    const d = (spec.range || 130) * clamp(ind.dist || 0.7, 0.25, 1);
+    const gx = cx + Math.cos(ang) * d, gy = cy + Math.sin(ang) * d;
+    const gr = spec.r || 54;
+    c.globalAlpha = 0.55; c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([3, 3]);
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(gx, gy); c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.6;
+    c.beginPath(); c.arc(gx, gy, gr, 0, TAU); c.fill(); c.stroke();
+    c.strokeStyle = heroMetal; c.lineWidth = 1.2; c.globalAlpha = 0.85;
+    c.beginPath();
+    c.moveTo(gx - 6, gy); c.lineTo(gx + 6, gy);
+    c.moveTo(gx, gy - 6); c.lineTo(gx, gy + 6);
+    c.stroke();
+  } else if(spec.type==='square'){
+    const d = (spec.range || 92) * clamp(ind.dist || 0.75, 0.25, 1);
+    const gx = cx + Math.cos(ang) * d, gy = cy + Math.sin(ang) * d;
+    const hs = (spec.size || 76);
+    c.globalAlpha = 0.55; c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([3, 3]);
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(gx, gy); c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.6;
+    c.beginPath(); c.rect(gx - hs, gy - hs, hs * 2, hs * 2); c.fill(); c.stroke();
+    c.strokeStyle = heroMetal; c.lineWidth = 1.2; c.globalAlpha = 0.7;
+    c.beginPath(); c.rect(gx - hs + 6, gy - hs + 6, (hs - 6) * 2, (hs - 6) * 2); c.stroke();
+  } else if(spec.type==='aura'){
+    /* 自身增益/护盾/领域指示器：双层空心符文环，区别于实心范围圈 */
+    const R = spec.r || 72;
+    c.globalAlpha = 0.85; c.strokeStyle = col; c.lineWidth = 2;
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+    c.globalAlpha = 0.55; c.strokeStyle = heroMetal; c.lineWidth = 1.2;
+    c.setLineDash([6, 5]);
+    c.beginPath(); c.arc(cx, cy, R * 0.72, 0, TAU); c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 0.75; c.strokeStyle = col; c.lineWidth = 1.4;
+    for(let i=0;i<8;i++){
+      const a = i * (TAU / 8);
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a)*(R-5), cy + Math.sin(a)*(R-5));
+      c.lineTo(cx + Math.cos(a)*(R+3), cy + Math.sin(a)*(R+3));
+      c.stroke();
+    }
   } else if(spec.type==='cone'){
     const R = spec.r, ha = (spec.arc||1.05)/2;
     c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.4;
@@ -3510,15 +3902,12 @@ function drawSkillIndicator(c, p){
     c.arc(cx, cy, R, ang - ha, ang + ha);
     c.closePath();
     c.fill(); c.stroke();
-    /* 前端高亮弧 */
-    c.globalAlpha = 0.85; c.strokeStyle = '#dff6ff'; c.lineWidth = 1.8;
+    c.globalAlpha = 0.85; c.strokeStyle = heroMetal; c.lineWidth = 1.8;
     c.beginPath(); c.arc(cx, cy, R, ang - ha, ang + ha); c.stroke();
   } else {
     const R = spec.r || 110;
     c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.6;
     c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); c.stroke();
-    c.globalAlpha = 0.6; c.strokeStyle = '#dff6ff'; c.lineWidth = 1;
-    c.beginPath(); c.arc(cx, cy, R * 0.72, 0, TAU); c.stroke();
   }
   c.restore();
 }
@@ -3795,12 +4184,13 @@ function makePlayer(pwId){
     hp:baseHp, hpMax:baseHp, face:1, aimX:1, aimY:0, swing:0,
     atkCd:0, dashCd:0, dashT:0, dashX:1, dashY:0, inv:0, hurtFlash:0,
     skillCd:0, skillT:0, skill2Cd:0, skill2T:0, skill2Tick:0, s2:freshS2(),
-    shield:0, guard:freshGuard(), cardFx:null, lastScrollT:-99, ult:0, ultT:0, karma:0, lifeTick:0, warHits:0, warReady:false, markTarget:null,
+    shield:0, trueShield:0, guard:freshGuard(), cardFx:null, lastScrollT:-99, ult:0, ultT:0, karma:0, lifeTick:0, warHits:0, warReady:false, markTarget:null,
     pw:P, atkCount:0, roll:0, aimAng:0, atkAng:0, tgt:null, lockFx:0, turnBoost:0,
     trail:[], trailT:0, dustT:0, hitShake:0, arcGhost:0,
     bladeQ:{stage:1, unlockT:0, charging:0}, lunge:null, bladeLightning:0, bladeArmor:0, blade3Cd:0,
     dfMarks:0, dfShieldAmt:0, dfShieldT:0, dfHasteT:0, dfEmpHits:0, dfEmpT:0, dfEmpStacks:0, dfDrT:0, df3Cd:0,
     smShenwuT:0, smEmpAtk:false, smEmpT:0, sm3Cd:0, smLinks:[], smPath:null, smBarrier:null, smSpirits:[], smExecToastT:0,
+    xz3Cd:0, xzFx:[], lv:1, xp:0, xpNext:115, jungleStacks:0,
     equipFx:computeEquipFx(), zongshiT:0, mingdaoCd:0, revivesLeft:2 };
 }
 function startLevel(id){
@@ -3956,8 +4346,9 @@ function spawnEnemy(type, at){
   const rateScale = 1 + ramp * 0.40;                    /* 1.0x -> 1.40x 攻速与技能频率 */
   const projScale = 1 + ramp * 0.30;                    /* 1.0x -> 1.30x 弹速 */
   const armorBonus = ramp * 0.12;                       /* 额外护甲 +0% -> +12% */
-  const scaledHp=Math.round(T.hp*hpScale);
-  const e = { id:++_nextEnemyId, type, x, y, vx:0, vy:0, r:T.r, hp:scaledHp, hpMax:scaledHp,
+  const scaledHp = T.boss ? Math.round(T.hp*hpScale) : clamp(Math.round(T.hp*(1 + ramp*0.22)), 5050, 9950);
+  const eLv = Math.min(15, (T.boss ? 4 : ELITE_TYPES.has(type) ? 2 : 1) + levelIndex * 2);
+  const e = { id:++_nextEnemyId, type, level:eLv, x, y, vx:0, vy:0, r:T.r, hp:scaledHp, hpMax:scaledHp,
     prog, dmgMul:dmgScale, spdMul:spdScale, rateMul:rateScale, projMul:projScale, armorBonus,
     cool:rand(.4,1.6)/rateScale, hurt:0, burn:0, slow:0, weak:0, stun:0, charging:0, chargeCd:rand(1,3)/rateScale,
     blinkCd:rand(1,2.5)/rateScale, aimX:0, aimY:1, touchCd:0, dead:false, pull:0, mark:0,
@@ -4007,8 +4398,11 @@ function damageEnemy(e, dmg, opt){
   // Space Power + Time's End: double damage from all player-owned hits.
   // Apply once at the central damage entry point, after existing attack bonuses.
   const eq = G.player && G.player.equipFx ? G.player.equipFx : null;
-  let d = dmg * (spaceTimeDamageBonusActive() ? 2 : 1) *
+  const PLAYER_DMG_SCALE = 10; /* 同步适配 5000-10000 怪物与高血量 Boss 数值体系 */
+  const lvDmgMul = opt.noScale ? 1 : heroLvDamageMul(G.player);
+  let d = dmg * (opt.noScale ? 1 : PLAYER_DMG_SCALE) * lvDmgMul * (spaceTimeDamageBonusActive() ? 2 : 1) *
     (karmaSkillDamageBonusActive() ? 2 : 1) * (eq ? eq.dmgMul : 1);
+  if(eq && eq.jungleDmg && !opt.noScale && G.player && (G.player.jungleStacks||0)>0) d *= (1 + G.player.jungleStacks * 0.02); /* 贪婪之噬：叠层增伤 */ 
   if(eq && eq.pojun && e.hp / (e.hpMax||1) < 0.5) d *= 1.30; /* 破军：目标低于50%血量增伤30% */
   if(eq && !opt.silent && !opt.noCrit && eq.crit>0 && Math.random()<eq.crit){
     d *= (1.5 + (eq.critDmg||0));
@@ -4062,6 +4456,8 @@ function damageEnemy(e, dmg, opt){
       }
     }
     const isEliteKill = ELITE_TYPES.has(e.type);
+    if(eq && eq.jungleDmg && G.player) G.player.jungleStacks = Math.min(30, (G.player.jungleStacks||0) + 1);
+    grantHeroXp(G.player, T.boss ? 260 : isEliteKill ? 95 : 45);
     const killCoin = (T.boss ? 260 : isEliteKill ? 75 : 28) + (eq ? (eq.killGold||0) : 0);
     Save.data.coins = (Save.data.coins||0) + killCoin;
     G.player.ult = clamp(G.player.ult + (T.boss?40:7), 0, 100);
@@ -4165,9 +4561,10 @@ function hurtPlayer(dmg){
   if(pNow && pNow.equipFx && pNow.equipFx.dr>0){
     dmg *= (1 - pNow.equipFx.dr);             /* 装备减伤（抵抗靴/纯净苍穹/复活甲） */
   }
-  if(pNow && pNow.shield>0){ const a=Math.min(pNow.shield,dmg); pNow.shield-=a; dmg-=a; if(dmg<=0) return false; }
   const p=G.player;
   if(p.inv>0 || p.dashT>0) return;
+  if(pNow && pNow.shield>0){ const a=Math.min(pNow.shield,dmg); pNow.shield-=a; dmg-=a; if(dmg<=0) return false; }
+  if(pNow && pNow.trueShield>0){ const a=Math.min(pNow.trueShield,dmg); pNow.trueShield-=a; dmg-=a; if(dmg<=0) return false; }
   if(p.pw.id==='space' && Math.random()<spaceDodgeChance()){
     burst(p.x,p.y-8,8,p.pw.color,80);
     return false;
@@ -4333,6 +4730,7 @@ function doAttack(p){
       let diff = Math.abs(((ea - ang + Math.PI*3) % TAU) - Math.PI);
       if(diff > arc/2) continue;
       damageEnemy(e, dmg, {trueDmg: P.id==='blade'&&(p.bladeArmor||0)>0, big: dfEmpActive});
+      if(p.equipFx && p.equipFx.mosh && !e.dead && e.hp>0) damageEnemy(e, e.hp * 0.08, {silent:true, noScale:true, noCrit:true});
       if(P.id==='df'){
         if(dfEmpActive && !e.dead){
           /* 掷刀术强化双连击第二刀（必定暴击） */
@@ -4347,6 +4745,7 @@ function doAttack(p){
         }
       }
       if(P.id==='war') meleeHits++;
+      if(P.id==='xingzun') xzAddMark(e, 1);
       const hpx = p.x + dx*0.72, hpy = p.y-8 + dy*0.72;
       G.slashes.push({x:hpx, y:hpy, a:ea, arc:0, r:12, t:0, dur:.16, color:'#ffffff', spark:true});
       for(let q=0;q<4;q++){
@@ -4482,9 +4881,10 @@ function rollFate(p, dmg){
   if(r<.85){ G.fateSlow = true; return dmg*1.3; }
   G.fateBoom = true; return dmg*1.5;
 }
+function isNoCd(){ return !!(Admin.on && Admin.noCd); }
 function tryDash(p){
-  if(isThreeSkillHero(p.pw.id)) return;   /* 怒刃/刀锋：无冲刺 */
-  if(p.dashCd>0 || p.dashT>0) return;
+  if(isThreeSkillHero(p.pw.id)) return;   /* 怒刃/刀锋/司命/星尊：无冲刺 */
+  if((!isNoCd() && p.dashCd>0) || p.dashT>0) return;
   const I=Input;
   let dx = I.move.x, dy = I.move.y;
   if(!dx && !dy){ dx = p.aimX; dy = p.aimY; }
@@ -4508,10 +4908,11 @@ function tryDash(p){
   }
 }
 function trySkill(p){
-  if(p.pw.id==='blade') return tryBladeQ(p);   /* 怒刃：破军战刃（三段） */
-  if(p.pw.id==='df') return tryDfS1(p);        /* 刀锋：半月斩 */
-  if(p.pw.id==='siming') return trySimingS1(p);/* 司命：往生途（1段划路/2段瞬移到武器位置） */
-  if(p.skillCd>0) return;
+  if(p.pw.id==='blade') return tryBladeQ(p);     /* 怒刃：破军战刃（三段） */
+  if(p.pw.id==='df') return tryDfS1(p);          /* 刀锋：半月斩 */
+  if(p.pw.id==='siming') return trySimingS1(p);  /* 司命：往生途（1段划路/2段瞬移到武器位置） */
+  if(p.pw.id==='xingzun') return tryXingzunS1(p);/* 星尊：穿星 */
+  if(!isNoCd() && p.skillCd>0) return;
   const P=p.pw, S=P.skill;
   p.skillCd = S.cooldown * (p.equipFx ? p.equipFx.cdMul : 1); p.skillT = S.duration;
   if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
@@ -4582,7 +4983,15 @@ function bladeNearEnemies(p){
   return n;
 }
 /* —— 突进方向：电脑端鼠标优先（S2W 换算屏幕→世界坐标），触控端用移动摇杆方向 —— */
+function getIndicatorCastAng(p){
+  if(Input.ind && Input.ind.castHoldT > 0 && Input.ind.castAng != null) return Input.ind.castAng;
+  return p.aimAng;
+}
+function isManualIndicatorCast(){
+  return !!(Input.ind && Input.ind.castHoldT > 0 && Input.ind.castManual);
+}
 function bladeDashDir(p){
+  if(Input.ind && Input.ind.castHoldT > 0 && Input.ind.castAng != null) return Input.ind.castAng;
   if(Input.hasMouse){
     const w=S2W(Input.mx,Input.my);
     const dx=w.x-p.x, dy=w.y-(p.y-8);
@@ -4595,14 +5004,15 @@ function bladeDashDir(p){
 /* —— 技能一 破军战刃：短暂蓄力 → 突进斩击，三段递增 —— */
 function tryBladeQ(p){
   const q=p.bladeQ;
-  if(p.skillCd>0 || q.unlockT>0 || q.charging>0) return;
+  if((!isNoCd() && (p.skillCd>0 || q.unlockT>0)) || q.charging>0) return;
   if(p.lunge) return;                       /* 突进途中不可再次蓄力 */
+  q.castAng = (Input.ind && Input.ind.castHoldT > 0 && Input.ind.castAng != null) ? Input.ind.castAng : null;
   q.charging = .25;                         /* 短暂蓄力 */
   toast('破军战刃 · '+q.stage+'段 蓄力');
 }
 /* —— 技能三 不屈圣刃：高额护盾 + 5秒霸体 + 50%减伤 —— */
 function tryBlade3(p){
-  if(p.blade3Cd>0) return;
+  if(!isNoCd() && p.blade3Cd>0) return;
   p.blade3Cd = p.pw.skill3.cooldown;
   const amount = p.hpMax*3;
   p.shield = (p.shield||0) + amount;
@@ -4664,7 +5074,7 @@ function updateBlade(p, dt, combatActive){
       G.parts.push(mkPart(p.x+rand(-12,12), p.y-10+rand(-10,4), p.pw.color,
         {sp:rand(20,70), life:rand(.12,.30), size:1, g:0}));
     if(q.charging<=0){
-      const a=bladeDashDir(p);                /* 移动摇杆/鼠标方向，不锁定敌人 */
+      const a=(q.castAng!=null)?q.castAng:bladeDashDir(p); q.castAng=null;
       p.dashT=.32; p.dashX=Math.cos(a); p.dashY=Math.sin(a);
       p.inv=Math.max(p.inv,.3);
       p.lunge={ source:'Q', dmg:BLADE_S1_DMG[q.stage-1], hit:[], t:.32, hitAny:false };
@@ -4706,7 +5116,7 @@ function dfConsumeMark(p){
 }
 function tryDfS1(p){
   const hasMark = (p.dfMarks||0)>=3;
-  if(p.skillCd>0 && !hasMark) return;
+  if(!isNoCd() && p.skillCd>0 && !hasMark) return;
   const free = dfConsumeMark(p);
   if(!free) p.skillCd = p.pw.skill.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
   if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
@@ -4736,7 +5146,7 @@ function tryDfS1(p){
 }
 function tryDfS3(p){
   const hasMark = (p.dfMarks||0)>=3;
-  if(p.df3Cd>0 && !hasMark) return;
+  if(!isNoCd() && p.df3Cd>0 && !hasMark) return;
   let target = null, bestScore = Infinity;
   for(const e of G.enemies){
     if(e.dead || e.hp<=0) continue;
@@ -4888,7 +5298,7 @@ function trySimingS1(p){
     return;
   }
   /* 1段：掷出玄冥神戈划开往生之路 */
-  if(p.skillCd > 0) return;
+  if(!isNoCd() && p.skillCd > 0) return;
   if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   const ang = p.aimAng;
   p.smPath = {
@@ -4903,7 +5313,7 @@ function trySimingS1(p){
   toast('往生途 · 穿墙加速，再按 M 位移到武器位置');
 }
 function trySimingS3(p){
-  if(p.sm3Cd > 0) return;
+  if(!isNoCd() && p.sm3Cd > 0) return;
   p.sm3Cd = p.pw.skill3.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
   if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   /* 释放瞬间立刻获得并叠加8秒神巫状态 */
@@ -5067,11 +5477,13 @@ function updateSiming(p, dt){
         const prog = clamp(l.t / l.dur, 0, 1);
         l.tickT = lerp(0.42, 0.17, prog);
         damageEnemy(e, baseAtk * 0.50, {silent:true});
+        if(p.equipFx && p.equipFx.mosh && !e.dead && e.hp>0) damageEnemy(e, e.hp * 0.04, {silent:true, noScale:true, noCrit:true});
         G.parts.push(mkPart(e.x, e.y-10, prog>.55?'#dff6ff':'#2bb8ff', {sp:55, life:.20, size:1, g:0}));
         smTryExecute(p, e);
       }
       if(!e.dead && l.t >= l.dur){
         damageEnemy(e, baseAtk * 1.15 + 24, {big:true});
+        if(p.equipFx && p.equipFx.mosh && !e.dead && e.hp>0) damageEnemy(e, e.hp * 0.08, {silent:true, noScale:true, noCrit:true});
         G.slashes.push({x:e.x, y:e.y-8, a:0, arc:TAU, r:e.r+18, t:0, dur:.24, color:'#2bb8ff'});
         G.slashes.push({x:e.x, y:e.y-8, a:0, arc:0, r:12, t:0, dur:.18, color:'#dff6ff', spark:true});
         burst(e.x, e.y-8, 12, '#2bb8ff', 140);
@@ -5247,6 +5659,256 @@ function drawSimingGround(){
     pxc(u.x, u.y, rr*0.65, '#0d224f', 0.25*al);
   }
 }
+/* ===== 星尊（三技能制：被动星印 / 1技能穿星 / 2技能引星 / 3技能星爆） ===== */
+function xzSegDist2(px, py, x1, y1, x2, y2){
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy;
+  if(l2 <= 1e-6) return (px-x1)*(px-x1) + (py-y1)*(py-y1);
+  const t = clamp(((px-x1)*dx + (py-y1)*dy) / l2, 0, 1);
+  const cx = x1 + t*dx, cy = y1 + t*dy;
+  return (px-cx)*(px-cx) + (py-cy)*(py-cy);
+}
+function xzAddMark(e, n){
+  if(!e || e.dead || e.hp<=0) return;
+  e.xzMark = (e.xzMark||0) + (n||1);
+  e.xzMarkT = 10.0;
+}
+function xzPickDashTarget(p){
+  const maxR = 155;
+  const noCd = isNoCd();
+  const inRange = [];
+  for(const e of G.enemies){
+    if(e.dead || e.hp<=0) continue;
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if(d <= maxR + e.r) inRange.push({ e, d });
+  }
+  if(!inRange.length) return { target:null, lockedOnly:false };
+  /* 优先选择当前未处于0.5秒锁定冷却的敌人（像哪吒2技能一样支持多目标连翻） */
+  const unlocked = noCd ? inRange : inRange.filter(it => (it.e.xzDashLockT||0) <= 0);
+  if(!unlocked.length){
+    return { target:inRange[0].e, lockedOnly:true };
+  }
+  if(p.tgt && !p.tgt.dead && p.tgt.hp>0){
+    const found = unlocked.find(it => it.e === p.tgt);
+    if(found) return { target:found.e, lockedOnly:false };
+  }
+  const ax = Math.cos(p.aimAng||0), ay = Math.sin(p.aimAng||0);
+  let best = unlocked[0].e, bestScore = Infinity;
+  for(const it of unlocked){
+    const dx = it.e.x - p.x, dy = it.e.y - p.y, d = it.d || 1;
+    const dot = (dx*ax + dy*ay) / d;
+    const score = d - dot * 55;
+    if(score < bestScore){ bestScore = score; best = it.e; }
+  }
+  return { target:best, lockedOnly:false };
+}
+function tryXingzunS1(p){
+  if(!isNoCd() && p.skillCd > 0) return;
+  const picked = xzPickDashTarget(p);
+  if(!picked.target){
+    toast('穿星 · 范围内无锁定目标');
+    return;
+  }
+  if(picked.lockedOnly && !isNoCd()){
+    toast('穿星 · 0.5秒内不可对同一敌人重复释放');
+    return;
+  }
+  const target = picked.target;
+  const x0 = p.x, y0 = p.y;
+  const dx = target.x - x0, dy = target.y - y0, d = Math.hypot(dx, dy) || 1;
+  const ang = Math.atan2(dy, dx);
+  /* 哪吒2技能式翻越：锁定目标并直接翻越穿过目标落至其身后 */
+  const passDist = d + Math.max(26, target.r + 18);
+  p.aimAng = ang; p.aimX = Math.cos(ang); p.aimY = Math.sin(ang);
+  p.tgt = target;
+  p.skillCd = 0.2 * (p.equipFx ? p.equipFx.cdMul : 1);
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
+  /* 释放获得50真实护盾 */
+  p.trueShield = Math.min((p.hpMax||165)*3, (p.trueShield||0) + 50);
+  p.inv = Math.max(p.inv, 0.18);
+  const steps = 12;
+  let nx = x0, ny = y0;
+  for(let i=1;i<=steps;i++){
+    const tx = clamp(x0 + Math.cos(ang)*passDist*(i/steps), 12, G.arena.w-12);
+    const ty = clamp(y0 + Math.sin(ang)*passDist*(i/steps), 16, G.arena.h-12);
+    if(!blockAt(tx, ty, p.r)) { nx = tx; ny = ty; }
+  }
+  /* 平滑翻越动画（0.13秒翻过目标身位，避免单帧瞬移闪烁） */
+  p.xzVault = { x0, y0, x1:nx, y1:ny, tx:target.x, ty:target.y-8, t:0, dur:0.13 };
+  /* 伤害宽度同司命1技能（e.r + 16），固定低伤害124，命中叠加3层星印，0.5秒内不能对同一个敌人释放 */
+  for(const e of G.enemies){
+    if(e.dead || e.hp<=0) continue;
+    const hitR = e.r + 16;
+    if(e === target || xzSegDist2(e.x, e.y-8, x0, y0-8, nx, ny-8) <= hitR*hitR){
+      if(!isNoCd() && (e.xzDashLockT||0) > 0) continue;
+      e.xzDashLockT = 0.5;
+      damageEnemy(e, 124, {big:false, noScale:true});
+      xzAddMark(e, 3);
+      burst(e.x, e.y-8, 9, '#ffd740', 135);
+    }
+  }
+  if(!p.xzFx) p.xzFx = [];
+  p.xzFx.push({kind:'vault', x0, y0:y0-8, x1:nx, y1:ny-8, tx:target.x, ty:target.y-8, t:0, dur:0.26});
+  for(let i=0;i<=8;i++){
+    const f = i/8;
+    const arcY = lerp(y0-8, ny-8, f) - Math.sin(f*Math.PI)*14;
+    G.parts.push(mkPart(lerp(x0,nx,f), arcY, i%2?'#ffd740':'#ff9940', {sp:rand(40,105), life:rand(.16,.32), size:2}));
+  }
+  flash('#ffd740', .08);
+}
+function tryXingzunS3(p){
+  if(!isNoCd() && (p.xz3Cd||0) > 0) return;
+  const marked = G.enemies.filter(e => !e.dead && e.hp>0 && (e.xzMark||0)>0);
+  if(!marked.length){
+    toast('星爆 · 场上暂无星印可引爆');
+    return;
+  }
+  p.xz3Cd = 0;
+  if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
+  let totalMarks = 0;
+  let cx = 0, cy = 0;
+  const pts = [];
+  for(const e of marked){
+    totalMarks += e.xzMark;
+    cx += e.x; cy += (e.y - 8);
+    pts.push({x:e.x, y:e.y-8, m:e.xzMark});
+  }
+  cx /= marked.length; cy /= marked.length;
+  const baseDmg = p.pw.atk.dmg * HERO_BALANCE.damageMul;
+  const tier = totalMarks >= 7 ? 7 : totalMarks >= 4 ? 4 : 1;
+  const bonusDmg = tier === 7 ? baseDmg * 9.0 : tier === 4 ? baseDmg * 4.0 : 0;
+  const execPct = tier === 7 ? 0.30 : tier === 4 ? 0.12 : 0;
+  for(const e of marked){
+    const m = e.xzMark;
+    const totalDmg = m * baseDmg * 2.0 + bonusDmg;
+    e.xzMark = 0; e.xzMarkT = 0;
+    damageEnemy(e, totalDmg, {big:true});
+    if(execPct > 0 && !e.dead && e.hp > 0){
+      const missingHp = Math.max(0, (e.hpMax||0) - e.hp);
+      if(missingHp > 0){
+        damageEnemy(e, missingHp * execPct, {trueDmg:true, noScale:true, noCrit:true, big:true});
+      }
+    }
+    burst(e.x, e.y-8, tier===7 ? 20 : tier===4 ? 14 : 10, '#ffd740', tier===7 ? 210 : 150);
+  }
+  if(!p.xzFx) p.xzFx = [];
+  p.xzFx.push({kind:'burst', tier, cx, cy, pts, t:0, dur: tier===7 ? 0.85 : 0.65});
+  flash(tier===7 ? '#fff08a' : '#ffd740', tier===7 ? .34 : .20);
+  G.shake = Math.max(G.shake, tier===7 ? 15 : tier===4 ? 10 : 6);
+  toast(tier===7 ? `★ 七芒星爆 · 引爆${totalMarks}层星印！` : tier===4 ? `✦ 四星连爆 · 引爆${totalMarks}层星印！` : `星爆 · 引爆${totalMarks}层星印`);
+}
+function updateXingzun(p, dt){
+  if(p.xz3Cd>0) p.xz3Cd = Math.max(0, p.xz3Cd - dt);
+  if(p.xzVault){
+    p.xzVault.t += dt;
+    const f = clamp(p.xzVault.t / p.xzVault.dur, 0, 1);
+    p.x = lerp(p.xzVault.x0, p.xzVault.x1, f);
+    p.y = lerp(p.xzVault.y0, p.xzVault.y1, f);
+    if(f >= 1) p.xzVault = null;
+  }
+  for(const e of G.enemies){
+    if((e.xzDashLockT||0)>0) e.xzDashLockT = Math.max(0, e.xzDashLockT - dt);
+    if((e.xzSlowT||0)>0) e.xzSlowT = Math.max(0, e.xzSlowT - dt);
+    if((e.xzMarkT||0)>0){
+      e.xzMarkT = Math.max(0, e.xzMarkT - dt);
+      if(e.xzMarkT<=0) e.xzMark = 0;
+    }
+  }
+  if(p.xzFx && p.xzFx.length){
+    for(let i=p.xzFx.length-1;i>=0;i--){
+      p.xzFx[i].t += dt;
+      if(p.xzFx[i].t >= p.xzFx[i].dur) p.xzFx.splice(i, 1);
+    }
+  }
+}
+function drawXingzunFx(){
+  const p = G.player;
+  if(!p || !p.xzFx || !p.xzFx.length) return;
+  const c = G.ctx;
+  for(const fx of p.xzFx){
+    const al = clamp(1 - fx.t / fx.dur, 0, 1);
+    if(fx.kind==='vault'){
+      /* 哪吒2技能式弧形星绫翻越轨迹 + 目标束缚星环 */
+      const mx = (fx.x0 + fx.x1)*0.5, my = (fx.y0 + fx.y1)*0.5 - 18;
+      c.save();
+      c.strokeStyle = '#ff9940'; c.globalAlpha = al * 0.6; c.lineWidth = 8; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(fx.x0, fx.y0); c.quadraticCurveTo(mx, my, fx.x1, fx.y1); c.stroke();
+      c.strokeStyle = '#ffd740'; c.globalAlpha = al * 0.95; c.lineWidth = 3.5;
+      c.beginPath(); c.moveTo(fx.x0, fx.y0); c.quadraticCurveTo(mx, my, fx.x1, fx.y1); c.stroke();
+      c.strokeStyle = '#ffffff'; c.globalAlpha = al; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(fx.x0, fx.y0); c.quadraticCurveTo(mx, my, fx.x1, fx.y1); c.stroke();
+      c.restore();
+      ring(fx.tx, fx.ty, 10 + (1-al)*12, '#ffd740', al*0.9, 1.8);
+    } else if(fx.kind==='pull'){
+      for(const pt of fx.pts){
+        line(pt.x, pt.y - 70*al, pt.x, pt.y, '#ffd740', al*0.9, 2.2);
+        ring(pt.x, pt.y, 12 + (1-al)*18, '#7aa2ff', al*0.8, 1.5);
+      }
+    } else if(fx.kind==='burst'){
+      const R = fx.tier===7 ? 64 : fx.tier===4 ? 46 : 28;
+      ring(fx.cx, fx.cy, R*(0.5 + 0.65*(1-al)), '#ffd740', al*0.95, fx.tier===7 ? 2.6 : 1.8);
+      if(fx.tier===4){
+        /* 四星连 · 锐利四芒星（✦ 8顶点凹腰星形 + 十字星芒 + 4星点连线） */
+        const rIn = R * 0.23;
+        c.save();
+        /* 1) 若多目标引爆，用金色星链串联所有引爆目标 */
+        if(fx.pts && fx.pts.length > 1){
+          c.strokeStyle='#9bb8ff'; c.globalAlpha=al*0.7; c.lineWidth=1.6;
+          c.beginPath();
+          for(let i=0;i<fx.pts.length;i++){
+            const pt = fx.pts[i];
+            if(i===0) c.moveTo(pt.x, pt.y); else c.lineTo(pt.x, pt.y);
+          }
+          c.stroke();
+        }
+        /* 2) 外层发光四芒星填充与金边 */
+        c.fillStyle='rgba(255,215,64,0.22)';
+        c.strokeStyle='#ffd740'; c.globalAlpha=al*0.95; c.lineWidth=2.2;
+        c.beginPath();
+        for(let i=0;i<8;i++){
+          const a = -Math.PI/2 + i * (Math.PI/4);
+          const rr = (i % 2 === 0) ? R : rIn;
+          const vx = fx.cx + Math.cos(a)*rr, vy = fx.cy + Math.sin(a)*rr;
+          if(i===0) c.moveTo(vx, vy); else c.lineTo(vx, vy);
+        }
+        c.closePath(); c.fill(); c.stroke();
+        /* 3) 内层炽白核心四芒星 + 贯穿十字星光 */
+        c.strokeStyle='#fff8dc'; c.globalAlpha=al; c.lineWidth=1.3;
+        c.beginPath();
+        for(let i=0;i<8;i++){
+          const a = -Math.PI/2 + i * (Math.PI/4);
+          const rr = (i % 2 === 0) ? R*0.58 : rIn*0.55;
+          const vx = fx.cx + Math.cos(a)*rr, vy = fx.cy + Math.sin(a)*rr;
+          if(i===0) c.moveTo(vx, vy); else c.lineTo(vx, vy);
+        }
+        c.closePath(); c.stroke();
+        line(fx.cx - R*1.12, fx.cy, fx.cx + R*1.12, fx.cy, '#fff3a6', al*0.75, 1.2);
+        line(fx.cx, fx.cy - R*1.12, fx.cx, fx.cy + R*1.12, '#fff3a6', al*0.75, 1.2);
+        /* 4) 四个星尖亮星点 */
+        for(let i=0;i<4;i++){
+          const a = -Math.PI/2 + i*Math.PI/2;
+          pxc(fx.cx + Math.cos(a)*R, fx.cy + Math.sin(a)*R, 2.5, '#ffffff', al);
+        }
+        c.restore();
+      } else if(fx.tier===7){
+        /* 七芒星 {7/3} 星阵 */
+        c.save(); c.strokeStyle='#fff08a'; c.globalAlpha=al*0.95; c.lineWidth=2.2;
+        c.beginPath();
+        for(let i=0;i<=7;i++){
+          const idx = (i*3) % 7;
+          const a = -Math.PI/2 + idx*TAU/7;
+          const vx = fx.cx + Math.cos(a)*R, vy = fx.cy + Math.sin(a)*R;
+          if(i===0) c.moveTo(vx, vy); else c.lineTo(vx, vy);
+        }
+        c.stroke();
+        ring(fx.cx, fx.cy, R, '#9bb8ff', al*0.7, 1.4);
+        c.restore();
+      }
+      for(const pt of fx.pts){
+        ring(pt.x, pt.y, 14 + (1-al)*22, '#fff08a', al*0.9, 1.6);
+      }
+    }
+  }
+}
 function drawSimingFx(){
   const p = G.player;
   if(!p || p.pw.id!=='siming') return;
@@ -5407,7 +6069,7 @@ function s2PickTarget(p,maxD){
   return best;
 }
 function s2AimPoint(p,dist){
-  const a=p.aimAng;
+  const a=getIndicatorCastAng(p);
   return { x:clamp(p.x+Math.cos(a)*dist,16,G.arena.w-16),
            y:clamp(p.y+Math.sin(a)*dist,20,G.arena.h-16) };
 }
@@ -5497,8 +6159,9 @@ const SKILL2 = {
     color:'#c9a6ff', dark:'#5b2bbf',
     desc:'发射紫色锁链束缚并抓取敌人，期间持续造成抓取伤害；再次点击二技能把目标拉向自己，自动衔接一次伤害提升且带强击退的普攻。',
     first(p,s){
-      const e=s2PickTarget(p,250);
-      const a=e?Math.atan2((e.y-8)-(p.y-10),e.x-p.x):p.aimAng;
+      const manual = isManualIndicatorCast();
+      const e = manual ? null : s2PickTarget(p,250);
+      const a = e ? Math.atan2((e.y-8)-(p.y-10),e.x-p.x) : getIndicatorCastAng(p);
       p.aimAng=a; p.atkAng=a; p.aimX=Math.cos(a); p.aimY=Math.sin(a); p.turnBoost=.34;
       const ox=p.x+Math.cos(a)*9, oy=p.y-10+Math.sin(a)*9;
       s.data={ phase:'shoot',t:0,target:e?e.id:null,ang:a,ox,oy,x:ox,y:oy,
@@ -5643,12 +6306,14 @@ const SKILL2 = {
     color:'#ff6fa8', dark:'#8c2350',
     desc:'掷出巨型骰子，飞行途中再按一次二技能可提前开骰；点数 ≥4 触发大范围裁决爆炸，≤3 改为全场轰击并累积命运点数。',
     first(p,s){
-      const e=s2PickTarget(p,260);
-      const a=e?Math.atan2((e.y-8)-(p.y-10),e.x-p.x):p.aimAng;
+      const manual = isManualIndicatorCast();
+      const e = manual ? null : s2PickTarget(p,260);
+      const a = e ? Math.atan2((e.y-8)-(p.y-10),e.x-p.x) : getIndicatorCastAng(p);
+      const throwD = manual ? 150 * clamp(Input.ind.castDist||0.7, 0.25, 1) : 150;
       p.aimAng=a; p.atkAng=a; p.aimX=Math.cos(a); p.aimY=Math.sin(a); p.turnBoost=.3;
       const ox=p.x+Math.cos(a)*10, oy=p.y-10+Math.sin(a)*10;
       s.data={ phase:'fly',t:0,ox,oy,x:ox,y:oy,
-        tx:e?e.x:p.x+Math.cos(a)*150, ty:e?e.y-8:p.y-10+Math.sin(a)*150,
+        tx:e?e.x:p.x+Math.cos(a)*throwD, ty:e?e.y-8:p.y-10+Math.sin(a)*throwD,
         face:randi(1,6),spin:0 };
       s.fx={type:'dice'};
     },
@@ -5670,8 +6335,10 @@ const SKILL2 = {
     color:'#cfe4ff', dark:'#4a6a9c',
     desc:'在身前布下律令方阵，持续压制并削弱范围内敌人；再按一次二技能提前落下审判光柱，造成伤害与击退。',
     first(p,s){
-      const e=s2PickTarget(p,220);
-      const q=e ? {x:clamp(e.x,16,G.arena.w-16),y:clamp(e.y,20,G.arena.h-16)} : s2AimPoint(p,92);
+      const manual = isManualIndicatorCast();
+      const e = manual ? null : s2PickTarget(p,220);
+      const ordD = manual ? 92 * clamp(Input.ind.castDist||0.75, 0.25, 1) : 92;
+      const q = e ? {x:clamp(e.x,16,G.arena.w-16),y:clamp(e.y,20,G.arena.h-16)} : s2AimPoint(p, ordD);
       s.data={x:q.x,y:q.y,acc:0}; s.fx={type:'square'};
       s2Ring(q.x,q.y-8,24,'#cfe4ff',.4);
     },
@@ -5696,7 +6363,8 @@ const SKILL2 = {
     color:'#35d6ff', dark:'#0b6f96',
     desc:'向瞄准方向投放裂隙标记；再按一次二技能瞬移到标记，起点与终点各爆一次范围伤害并获得短暂无敌。',
     first(p,s){
-      const q=s2AimPoint(p,116);
+      const spD = isManualIndicatorCast() ? 130 * clamp(Input.ind.castDist||0.7, 0.25, 1) : 116;
+      const q = s2AimPoint(p, spD);
       s.data={x:q.x,y:q.y}; s.fx={type:'mark'};
       s2Ring(q.x,q.y-8,20,'#35d6ff',.45);
     },
@@ -5839,6 +6507,28 @@ const SKILL2 = {
     },
     tick(){},
     expire(){}
+  },
+  xingzun:{
+    name:'引星', cd:5, dur:.15,
+    color:'#ffd740', dark:'#1b1d4a',
+    desc:'以星辰之力将所有带有星印的敌人减速75%并造成124点伤害。',
+    first(p,s){
+      const pts = [];
+      for(const e of G.enemies){
+        if(e.dead || e.hp<=0 || (e.xzMark||0)<=0) continue;
+        e.xzSlowT = Math.max(e.xzSlowT||0, 2.5);
+        damageEnemy(e, 124, {big:false, noScale:true});
+        xzAddMark(e, 1);
+        pts.push({x:e.x, y:e.y-8});
+        burst(e.x, e.y-8, 10, '#7aa2ff', 130);
+      }
+      if(!p.xzFx) p.xzFx = [];
+      p.xzFx.push({kind:'pull', pts, t:0, dur:0.42});
+      flash('#7aa2ff', .14);
+      if(!pts.length) toast('引星 · 场上暂无星印目标');
+    },
+    tick(){},
+    expire(){}
   }
 };
 function trySkill2(p){
@@ -5847,7 +6537,7 @@ function trySkill2(p){
   const s=p.s2;
   const dfHasMark = p.pw.id==='df' && (p.dfMarks||0)>=3;
   if(s.phase==='active' && !dfHasMark){ if(def.second) def.second(p,s); return; }
-  if(s.cd>0 && !dfHasMark) return;
+  if(!isNoCd() && s.cd>0 && !dfHasMark) return;
   const free = p.pw.id==='df' && dfConsumeMark(p);
   if(!free) s.cd=def.cd * (p.equipFx ? p.equipFx.cdMul : 1);
   if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
@@ -5976,7 +6666,7 @@ function guardState(p){ return p.guard||(p.guard=freshGuard()); }
 function tryGuard(p){
   if(!skillLearned('k_guard')||isThreeSkillHero(p.pw.id)) return;
   const g=guardState(p);
-  if(g.exhaust>0 || g.bar<25) return;
+  if(!isNoCd() && (g.exhaust>0 || g.bar<25)) return;
   g.bar-=25; g.pose=.45;
   if(g.bar<25) g.exhaust=2.2;
   G.slashes.push({x:p.x,y:p.y-8,a:0,arc:TAU,r:26,t:0,dur:.22,color:'#ffd76b'});
@@ -6162,7 +6852,7 @@ function buildShop(){
 }
 
 function legacySkill2(p){
-  if(p.skill2Cd>0) return;
+  if(!isNoCd() && p.skill2Cd>0) return;
   const P=p.pw, S=P.skill2;
   if(!S) return;
   p.skill2Cd = S.cooldown; p.skill2T = S.duration; p.skill2Tick = 0;
@@ -6251,8 +6941,9 @@ function tryUlt(p){
   if(isThreeSkillHero(p.pw.id)) return;   /* 怒刃/刀锋：无通用大招 */
   const U0 = ULT_MAP[G.ult];
   if(!U0) return;
-  if(p.ult < 100) return;
-  p.ult = 0; p.ultT = 1.2;
+  if(!isNoCd() && p.ult < 100) return;
+  if(!isNoCd()) p.ult = 0;
+  p.ultT = 1.2;
   const U = ULT_MAP[G.ult];
   toast('★ ' + U.name);
   flash(U.color, .55); G.shake = 18;
@@ -6332,7 +7023,7 @@ function updateBattle(dt){
   readInput();
   if(I.ind && I.ind.castHoldT > 0){
     I.ind.castHoldT = Math.max(0, I.ind.castHoldT - dt);
-    if(I.ind.castHoldT <= 0) I.ind.castAng = null;
+    if(I.ind.castHoldT <= 0){ I.ind.castAng = null; I.ind.castManual = false; }
   }
   const indDrag = !!(I.ind && I.ind.on && I.ind.dragged);
   const indCastHold = !!(I.ind && I.ind.castHoldT > 0 && I.ind.castAng != null);
@@ -6374,8 +7065,7 @@ function updateBattle(dt){
   updateBlade(p,dt,combatActive);
   updateDf(p,dt);
   updateSiming(p,dt);
-  if(Admin.on && Admin.noCd){ p.skillCd=0; p.skill2Cd=0; p.s2.cd=0; p.ult=100; p.dashCd=0;
-    p.blade3Cd=0; p.df3Cd=0; if(p.bladeQ){ p.bladeQ.unlockT=0; } }
+  updateXingzun(p,dt);
   if(p.skill2T>0 && combatActive){
     p.skill2T = Math.max(0, p.skill2T-dt);
     if(p.pw.id==='life'){
@@ -6401,7 +7091,7 @@ function updateBattle(dt){
   p.ult = clamp(p.ult + dt*1.2, 0, 100);
   if((p.mingdaoCd||0)>0) p.mingdaoCd = Math.max(0, p.mingdaoCd - dt);
   if((p.zongshiT||0)>0) p.zongshiT = Math.max(0, p.zongshiT - dt);
-  let spd = HERO_BALANCE.moveSpeed * (p.pw.moveSpeedMul||1) * (p.cardFx ? p.cardFx.spdMul : 1) * (p.equipFx ? p.equipFx.spdMul : 1);
+  let spd = HERO_BALANCE.moveSpeed * (p.pw.moveSpeedMul||1) * heroLvSpdMul(p) * (p.cardFx ? p.cardFx.spdMul : 1) * (p.equipFx ? p.equipFx.spdMul : 1);
   if((p.zongshiT||0)>0) spd *= 1.12;
   if(p.pw.id==='space' && p.skillT>0) spd *= 1.45;
   if(p.pw.id==='karma' && p.skillT>0) spd *= .92;
@@ -6456,7 +7146,7 @@ function updateBattle(dt){
   if(I.dashReq){ I.dashReq=false; if(!isThreeSkillHero(p.pw.id)) tryDash(p); }
   if(I.skillReq){ I.skillReq=false; trySkill(p); }
   if(I.skill2Req){ I.skill2Req=false; trySkill2(p); }
-  if(I.ultReq){ I.ultReq=false; if(p.pw.id==='blade') tryBlade3(p); else if(p.pw.id==='df') tryDfS3(p); else if(p.pw.id==='siming') trySimingS3(p); else tryUlt(p); }
+  if(I.ultReq){ I.ultReq=false; if(p.pw.id==='blade') tryBlade3(p); else if(p.pw.id==='df') tryDfS3(p); else if(p.pw.id==='siming') trySimingS3(p); else if(p.pw.id==='xingzun') tryXingzunS3(p); else tryUlt(p); }
   if(I.atk && p.atkCd<=0) doAttack(p);
   healPlayer(HERO_BALANCE.passiveRegen*dt);
   if(p.pw.id==='life'){
@@ -6592,7 +7282,7 @@ function updateEnemies(dt){
       continue;
     }
     const inOrderDomain=G.zones.some(z=>z.kind==='order' && dist2(e.x,e.y,z.x,z.y)<z.r*z.r);
-    const slowMul = Math.min(e.slow>0 ? .55 : 1, inOrderDomain ? .60 : 1,
+    const slowMul = Math.min(e.slow>0 ? .55 : 1, (e.xzSlowT||0)>0 ? .25 : 1, inOrderDomain ? .60 : 1,
       (p && p.cardFx) ? p.cardFx.enemySlow : 1);
     const dx = p.x-e.x, dy=(p.y-8)-(e.y-8), d = Math.hypot(dx,dy)||1;
     const ux=dx/d, uy=dy/d;
@@ -6908,6 +7598,7 @@ function renderBattle(){
   drawMonsterFx(true);
   drawSkill2Fx();
   drawSimingFx();
+  drawXingzunFx();
   c.restore();
   drawFx();
   drawTransit();
@@ -7054,7 +7745,8 @@ function updateHud(){
     if(!pShow){ pShow=true; pTxt=buff; pCol=p.pw.metal; }
     else pTxt += ` · ${buff}`;
   }
-  if(S.pShow!==pShow){ D.passive.classList.toggle('hidden', !pShow); S.pShow=pShow; }
+  pShow = false;
+  if(S.pShow!==pShow){ D.passive.classList.toggle('hidden', true); S.pShow=pShow; }
   if(pShow){
     if(S.pTxt!==pTxt){ D.passive.textContent=pTxt; S.pTxt=pTxt; }
     if(S.pCol!==pCol){ D.passive.style.color=pCol; S.pCol=pCol; }
@@ -7070,12 +7762,13 @@ function updateHud(){
   }
   const guardHide = !skillLearned('k_guard')||(G.player&&isThreeSkillHero(G.player.pw.id));
   if(S.guardHide!==guardHide){ D.guard.classList.toggle('hidden', guardHide); S.guardHide=guardHide; }
+  const noCd = isNoCd();
   const dfGlow = p.pw.id==='df' && (p.dfMarks||0)>=3;
   let skTxt='', skReady=true;
-  if(p.skillCd>0){
+  if(!noCd && p.skillCd>0){
     skReady=false;
     skTxt = p.skillCd < 1 ? `${Math.max(0,p.skillCd).toFixed(2)}` : `${Math.ceil(p.skillCd)}`;
-  } else if(p.pw.id==='blade' && p.bladeQ && p.bladeQ.unlockT>0){
+  } else if(!noCd && p.pw.id==='blade' && p.bladeQ && p.bladeQ.unlockT>0){
     skReady=false;
     skTxt = p.bladeQ.unlockT.toFixed(1);
   }
@@ -7085,7 +7778,7 @@ function updateHud(){
   if(S.skReady!==skReadyEff){ D.skillBtn.classList.toggle('ready', skReadyEff); S.skReady=skReadyEff; }
 
   const s2cd = p.pw.id==='war' ? p.skill2Cd : (p.s2?p.s2.cd:0);
-  const s2Show = s2cd>0, s2ReadyEff = !s2Show||dfGlow;
+  const s2Show = !noCd && s2cd>0, s2ReadyEff = !s2Show||dfGlow;
   if(S.s2Show!==s2Show){ D.s2.classList.toggle('hidden', !s2Show); S.s2Show=s2Show; }
   if(s2Show){
     const s2Txt = s2cd < 1 ? `${Math.max(0,s2cd).toFixed(2)}` : `${Math.ceil(s2cd)}`;
@@ -7095,9 +7788,9 @@ function updateHud(){
 
   let ulShow=false, ulTxt='';
   if(isThreeSkillHero(p.pw.id)){
-    const s3cd = p.pw.id==='df' ? (p.df3Cd||0) : p.pw.id==='siming' ? (p.sm3Cd||0) : (p.blade3Cd||0);
-    if(s3cd>0){ ulShow=true; ulTxt = s3cd<1 ? `${s3cd.toFixed(2)}` : `${Math.ceil(s3cd)}`; }
-  } else if(p.ult<100){
+    const s3cd = p.pw.id==='df' ? (p.df3Cd||0) : p.pw.id==='siming' ? (p.sm3Cd||0) : p.pw.id==='xingzun' ? (p.xz3Cd||0) : (p.blade3Cd||0);
+    if(!noCd && s3cd>0){ ulShow=true; ulTxt = s3cd<1 ? `${s3cd.toFixed(2)}` : `${Math.ceil(s3cd)}`; }
+  } else if(!noCd && p.ult<100){
     ulShow=true; ulTxt = Math.floor(p.ult)+'%';
   }
   const ulReadyEff = !ulShow||dfGlow;
