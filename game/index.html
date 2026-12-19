@@ -3672,6 +3672,59 @@ function hexToRgba(hex, alpha){
   if(Number.isNaN(n)) return `rgba(64,212,255,${alpha})`;
   return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;
 }
+/* ===== 锁定技能指示器（王者·哪吒2技能式）=====
+   你拖动决定选谁：方向 = 拖动方向，远近 = 拖动距离。
+   小圈永远贴在敌人身上，绝不会停在空气上：范围内有敌人就必定吸附到离你拖动位置最近的那个敌人，
+   释放必定命中它；范围内一个敌人都没有才不画线、不释放、不耗冷却。 */
+const XZ_S1_RANGE = 190, XZ_S1_HALF = 18;   /* 星尊·穿星：最大冲刺距离 + 路径判定半宽 */
+const DF_S3_RANGE = 360, LOCK_MARK = 10;    /* 刀锋·暗杀术：最大突进距离；线端小圈半径（两个技能通用） */
+function preciseAimAng(p){
+  const I = Input;
+  if(I.hasMouse && (I.mx || I.my)){
+    const w = S2W(I.mx, I.my), dx = w.x - p.x, dy = w.y - (p.y - 8);
+    if(Math.hypot(dx, dy) > 4) return Math.atan2(dy, dx);
+  }
+  const mv = I.move || {x:0, y:0};
+  if(Math.hypot(mv.x, mv.y) > .15) return Math.atan2(mv.y, mv.x);
+  return (p.face < 0) ? Math.PI : 0;          /* 没有方向输入时用当前朝向，不做自动索敌 */
+}
+function preciseCast(p){
+  const I = Input;
+  if(I.ind && I.ind.castHoldT > 0 && I.ind.castAng != null){
+    const manual = !!I.ind.castManual;
+    return { ang: I.ind.castAng, dist: manual ? clamp(I.ind.castDist == null ? 1 : I.ind.castDist, .15, 1) : 1, manual };
+  }
+  return { ang: preciseAimAng(p), dist: 1, manual: false };
+}
+/* 按你拖动的位置锁定目标：范围内离"你拖到的那一点"最近的敌人。
+   小圈就吸附在这个敌人身上，不会落在空气上；范围内没有敌人时返回 null。 */
+function aimLockTarget(p, ang, dist, mode, filter){
+  const R = mode==='xz' ? XZ_S1_RANGE : DF_S3_RANGE;
+  const want = Math.max(mode==='xz' ? 40 : 60, R*dist);
+  const mx = p.x + Math.cos(ang)*want, my = (p.y - 8) + Math.sin(ang)*want;
+  let best = null, bestD = Infinity;
+  for(const e of G.enemies){
+    if(e.dead || e.hp <= 0) continue;
+    if(filter && !filter(e)) continue;
+    if(Math.hypot(e.x - p.x, (e.y - 8) - (p.y - 8)) > R) continue;   /* 范围外不锁 */
+    const d = Math.hypot(e.x - mx, (e.y - 8) - my);
+    if(d < bestD){ bestD = d; best = e; }
+  }
+  return best;
+}
+/* 刀锋·暗杀术落点：锁定目标身前 */
+function dfLanding(p, tgt){
+  const ta = Math.atan2((tgt.y - 8) - (p.y - 8), tgt.x - p.x);
+  return {
+    x: clamp(tgt.x - Math.cos(ta)*(tgt.r + 10), 16, G.arena.w - 16),
+    y: clamp(tgt.y - Math.sin(ta)*(tgt.r + 10), 22, G.arena.h - 16)
+  };
+}
+/* 范围内是否有敌人（没有就不画线、不能释放） */
+function anyInRange(p, mode){
+  const R = mode==='xz' ? XZ_S1_RANGE : DF_S3_RANGE;
+  return G.enemies.some(e => !e.dead && e.hp > 0 && Math.hypot(e.x - p.x, (e.y - 8) - (p.y - 8)) <= R);
+}
 function getSkillIndicatorSpec(p, slot){
   const id = p.pw.id;
   if(id==='siming'){
@@ -3680,14 +3733,14 @@ function getSkillIndicatorSpec(p, slot){
     return {type:'circle', r:118};
   }
   if(id==='xingzun'){
-    if(slot==='s1') return {type:'target', targetMode:'xz', r:155};
+    if(slot==='s1') return {type:'lock', mode:'xz', range:XZ_S1_RANGE, half:XZ_S1_HALF};
     if(slot==='s2') return {type:'global', markOnly:true};
     return {type:'global', markOnly:true};
   }
   if(id==='df'){
     if(slot==='s1') return {type:'circle', r:96};
     if(slot==='s2') return {type:'line', len:175, width:18};
-    return {type:'target', targetMode:'df', r:360};
+    return {type:'lock', mode:'df', range:DF_S3_RANGE, mark:LOCK_MARK};
   }
   if(id==='blade'){
     if(slot==='s1') return {type:'line', len:115, width:28};
@@ -3741,25 +3794,20 @@ function drawSkillIndicator(c, p){
   const spec = getSkillIndicatorSpec(p, ind.slot);
   const cx = p.x, cy = p.y - 8;
   const ang = ind.ang;
-  const heroCol = '#40d4ff';
-  const heroMetal = '#dff6ff';
-  const col = ind.cancel ? '#ff4d6a' : heroCol;
-  const fillCol = ind.cancel ? 'rgba(255,77,106,0.22)' : 'rgba(64,212,255,0.20)';
+  const heroCol = '#2e9cff';                     /* 技能指示器统一浅蓝色（王者同款，不要发白） */
+  const heroMetal = '#6cc0ff';
+  const col = ind.cancel ? '#ff6b84' : heroCol;
+  const fillCol = ind.cancel ? 'rgba(255,107,132,0.28)' : 'rgba(46,156,255,0.24)';
   c.save();
-  /* 全场技能指示器：全场边界虚线框 + 按需高亮星印目标或全场敌人 */
+  c.shadowColor = col; c.shadowBlur = 3;          /* 只留一点点柔光，避免线条发白 */
+  /* 全场技能指示器：不再画屏幕最边上的虚线框，只按需高亮星印目标或全场敌人 */
   if(spec.type==='global'){
-    const aw = G.arena.w, ah = G.arena.h;
-    c.strokeStyle = col;
-    c.lineWidth = 2; c.globalAlpha = 0.58;
-    c.setLineDash([8, 6]);
-    c.strokeRect(4, 4, aw - 8, ah - 8);
-    c.setLineDash([]);
     const targets = spec.markOnly
       ? G.enemies.filter(e => !e.dead && e.hp>0 && (e.xzMark||0)>0)
       : G.enemies.filter(e => !e.dead && e.hp>0);
     if(spec.markOnly && targets.length > 1){
-      c.strokeStyle = ind.cancel ? '#ff4d6a' : '#9bb8ff';
-      c.lineWidth = 1.4; c.globalAlpha = 0.7;
+      c.strokeStyle = col;
+      c.lineWidth = 1.2; c.globalAlpha = 1;
       c.beginPath();
       for(let i=0;i<targets.length;i++){
         const e = targets[i];
@@ -3770,7 +3818,7 @@ function drawSkillIndicator(c, p){
     for(const e of targets){
       const rr = e.r + 8;
       c.strokeStyle = col;
-      c.lineWidth = 1.7; c.globalAlpha = 0.88;
+      c.lineWidth = 1.4; c.globalAlpha = 1;
       c.beginPath(); c.arc(e.x, e.y-8, rr, 0, TAU); c.stroke();
       if(spec.markOnly){
         c.beginPath();
@@ -3782,18 +3830,19 @@ function drawSkillIndicator(c, p){
     c.restore();
     return;
   }
-  /* 非自身增益技能才画外圈施法范围虚线圆 */
-  if(spec.type!=='aura'){
+  /* 非自身增益技能才画外圈施法范围虚线圆（锁定型技能的范围圈在下面单独画成实线） */
+  if(spec.type!=='aura' && spec.type!=='lock'){
     const outerR = spec.range || spec.len || spec.r || 120;
-    c.strokeStyle = col; c.lineWidth = 1; c.globalAlpha = 0.45;
+    c.strokeStyle = col; c.lineWidth = 1.4; c.globalAlpha = 0.92;
     c.setLineDash([4, 4]);
     c.beginPath(); c.arc(cx, cy, outerR, 0, TAU); c.stroke();
     c.setLineDash([]);
   }
   if(spec.type==='line'){
     const L = spec.len, hw = (spec.width||24)/2;
+    c.save();
     c.translate(cx, cy); c.rotate(ang);
-    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.4;
+    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.2;
     c.beginPath();
     c.moveTo(0, -hw);
     c.lineTo(L - 12, -hw);
@@ -3804,8 +3853,42 @@ function drawSkillIndicator(c, p){
     c.lineTo(0, hw);
     c.closePath();
     c.fill(); c.stroke();
-    c.globalAlpha = 0.72; c.strokeStyle = heroMetal; c.lineWidth = 1;
+    c.globalAlpha = 1; c.strokeStyle = heroMetal; c.lineWidth = 1.4;
     c.beginPath(); c.moveTo(4, 0); c.lineTo(L - 6, 0); c.stroke();
+    c.restore();
+  } else if(spec.type==='lock'){
+    /* 锁定技能指示器（哪吒2技能式）：技能范围圈（实线）+ 线头小实线圈 + 拖动实线 + 贴在敌人身上的小圈；
+       线由你拖，范围内有敌人就必定锁定命中 */
+    const mode = spec.mode;
+    const R = spec.range || (mode==='xz' ? XZ_S1_RANGE : DF_S3_RANGE);
+    const lineCol = ind.cancel ? '#ff4d6a' : heroCol;
+    /* 技能范围圈：实线，按住技能就一直显示（范围内有没有敌人都画） */
+    c.globalAlpha = 0.95; c.strokeStyle = lineCol; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
+    const dist = ind.dragged ? clamp(ind.dist || 1, .15, 1) : 1;
+    const filter = mode==='xz' ? (e => isNoCd() || (e.xzDashLockT||0) <= 0) : null;
+    const tgt = aimLockTarget(p, ang, dist, mode, filter);
+    /* 圈内没有敌人（或全部在0.5秒锁定中）：线和小圈完全跟着你的拖动走，可以随便拖（不出圈） */
+    let tx, ty;
+    if(tgt){ tx = tgt.x; ty = tgt.y - 8; }
+    else {
+      const len = Math.min(R, Math.max(mode==='xz' ? 40 : 60, R*dist));
+      tx = cx + Math.cos(ang)*len; ty = cy + Math.sin(ang)*len;
+    }
+    /* 线头小实线圈（英雄脚下） */
+    c.globalAlpha = 0.95; c.strokeStyle = lineCol; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(cx, cy, 13, 0, TAU); c.stroke();
+    /* 拖动线：有敌人连到被锁的敌人，没有敌人就跟着你的拖动走 */
+    c.globalAlpha = 0.95; c.strokeStyle = lineCol; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(tx, ty); c.stroke();
+    /* 线端小圈：有敌人时贴在敌人身上，不会停在空气上 */
+    c.globalAlpha = 0.95; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(tx, ty, LOCK_MARK, 0, TAU); c.stroke();
+    /* 锁定目标外圈（释放必定命中） */
+    if(tgt){
+      c.globalAlpha = 1; c.lineWidth = 1.2;
+      c.beginPath(); c.arc(tx, ty, tgt.r + 6, 0, TAU); c.stroke();
+    }
   } else if(spec.type==='target'){
     const R = spec.r || 155;
     let tgt = null;
@@ -3819,26 +3902,23 @@ function drawSkillIndicator(c, p){
         if(score < bestScore){ bestScore = score; tgt = e; }
       }
     } else {
-      const prevAng = p.aimAng;
-      p.aimAng = ang;
-      const picked = xzPickDashTarget(p);
-      p.aimAng = prevAng;
-      tgt = picked && picked.target && !picked.lockedOnly ? picked.target : null;
+      /* 其它锁定型指示器（当前无英雄使用）：不做自动锁敌，仅画方向虚线 */
+      tgt = null;
     }
     if(tgt){
       const tx = tgt.x, ty = tgt.y - 8;
       const dx = tx - cx, dy = ty - cy, d = Math.hypot(dx, dy) || 1;
-      c.globalAlpha = 0.85; c.strokeStyle = col; c.lineWidth = 2;
+      c.globalAlpha = 0.95; c.strokeStyle = col; c.lineWidth = 1.4;
       c.beginPath(); c.moveTo(cx, cy); c.lineTo(tx, ty); c.stroke();
       if(spec.targetMode!=='df'){
         const lx = tx + (dx/d)*Math.max(24, tgt.r + 16), ly = ty + (dy/d)*Math.max(24, tgt.r + 16);
-        c.globalAlpha = 0.65; c.setLineDash([3, 3]); c.lineWidth = 1.4;
+        c.globalAlpha = 1; c.setLineDash([3, 3]); c.lineWidth = 1.2;
         c.beginPath(); c.moveTo(tx, ty); c.lineTo(lx, ly); c.stroke();
         c.setLineDash([]);
         c.beginPath(); c.arc(lx, ly, 5, 0, TAU); c.stroke();
       }
       const rr = tgt.r + 7;
-      c.globalAlpha = 0.95; c.strokeStyle = ind.cancel ? '#ff4d6a' : heroMetal; c.lineWidth = 1.8;
+      c.globalAlpha = 1; c.strokeStyle = ind.cancel ? '#ff4d6a' : heroMetal; c.lineWidth = 1.4;
       c.beginPath(); c.arc(tx, ty, rr, 0, TAU); c.stroke();
       c.beginPath();
       c.moveTo(tx - rr - 4, ty); c.lineTo(tx - rr + 2, ty);
@@ -3847,7 +3927,7 @@ function drawSkillIndicator(c, p){
       c.moveTo(tx, ty + rr - 2); c.lineTo(tx, ty + rr + 4);
       c.stroke();
     } else {
-      c.globalAlpha = 0.45; c.strokeStyle = col; c.lineWidth = 1.4;
+      c.globalAlpha = 0.95; c.strokeStyle = col; c.lineWidth = 1.2;
       c.setLineDash([4, 4]);
       c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(ang)*R, cy + Math.sin(ang)*R); c.stroke();
       c.setLineDash([]);
@@ -3856,12 +3936,12 @@ function drawSkillIndicator(c, p){
     const d = (spec.range || 130) * clamp(ind.dist || 0.7, 0.25, 1);
     const gx = cx + Math.cos(ang) * d, gy = cy + Math.sin(ang) * d;
     const gr = spec.r || 54;
-    c.globalAlpha = 0.55; c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([3, 3]);
+    c.globalAlpha = 0.95; c.strokeStyle = col; c.lineWidth = 1.4; c.setLineDash([3, 3]);
     c.beginPath(); c.moveTo(cx, cy); c.lineTo(gx, gy); c.stroke();
     c.setLineDash([]);
-    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.6;
+    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.4;
     c.beginPath(); c.arc(gx, gy, gr, 0, TAU); c.fill(); c.stroke();
-    c.strokeStyle = heroMetal; c.lineWidth = 1.2; c.globalAlpha = 0.85;
+    c.strokeStyle = heroMetal; c.lineWidth = 1.2; c.globalAlpha = 1;
     c.beginPath();
     c.moveTo(gx - 6, gy); c.lineTo(gx + 6, gy);
     c.moveTo(gx, gy - 6); c.lineTo(gx, gy + 6);
@@ -3870,23 +3950,23 @@ function drawSkillIndicator(c, p){
     const d = (spec.range || 92) * clamp(ind.dist || 0.75, 0.25, 1);
     const gx = cx + Math.cos(ang) * d, gy = cy + Math.sin(ang) * d;
     const hs = (spec.size || 76);
-    c.globalAlpha = 0.55; c.strokeStyle = col; c.lineWidth = 1.2; c.setLineDash([3, 3]);
+    c.globalAlpha = 0.95; c.strokeStyle = col; c.lineWidth = 1.4; c.setLineDash([3, 3]);
     c.beginPath(); c.moveTo(cx, cy); c.lineTo(gx, gy); c.stroke();
     c.setLineDash([]);
-    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.6;
+    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.4;
     c.beginPath(); c.rect(gx - hs, gy - hs, hs * 2, hs * 2); c.fill(); c.stroke();
-    c.strokeStyle = heroMetal; c.lineWidth = 1.2; c.globalAlpha = 0.7;
+    c.strokeStyle = heroMetal; c.lineWidth = 1.2; c.globalAlpha = 1;
     c.beginPath(); c.rect(gx - hs + 6, gy - hs + 6, (hs - 6) * 2, (hs - 6) * 2); c.stroke();
   } else if(spec.type==='aura'){
     /* 自身增益/护盾/领域指示器：双层空心符文环，区别于实心范围圈 */
     const R = spec.r || 72;
-    c.globalAlpha = 0.85; c.strokeStyle = col; c.lineWidth = 2;
+    c.globalAlpha = 0.95; c.strokeStyle = col; c.lineWidth = 1.4;
     c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.stroke();
-    c.globalAlpha = 0.55; c.strokeStyle = heroMetal; c.lineWidth = 1.2;
+    c.globalAlpha = 1; c.strokeStyle = heroMetal; c.lineWidth = 1.2;
     c.setLineDash([6, 5]);
     c.beginPath(); c.arc(cx, cy, R * 0.72, 0, TAU); c.stroke();
     c.setLineDash([]);
-    c.globalAlpha = 0.75; c.strokeStyle = col; c.lineWidth = 1.4;
+    c.globalAlpha = 0.95; c.strokeStyle = col; c.lineWidth = 1.2;
     for(let i=0;i<8;i++){
       const a = i * (TAU / 8);
       c.beginPath();
@@ -3896,17 +3976,17 @@ function drawSkillIndicator(c, p){
     }
   } else if(spec.type==='cone'){
     const R = spec.r, ha = (spec.arc||1.05)/2;
-    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.4;
+    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.2;
     c.beginPath();
     c.moveTo(cx, cy);
     c.arc(cx, cy, R, ang - ha, ang + ha);
     c.closePath();
     c.fill(); c.stroke();
-    c.globalAlpha = 0.85; c.strokeStyle = heroMetal; c.lineWidth = 1.8;
+    c.globalAlpha = 1; c.strokeStyle = heroMetal; c.lineWidth = 1.4;
     c.beginPath(); c.arc(cx, cy, R, ang - ha, ang + ha); c.stroke();
   } else {
     const R = spec.r || 110;
-    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.6;
+    c.globalAlpha = 1; c.fillStyle = fillCol; c.strokeStyle = col; c.lineWidth = 1.4;
     c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill(); c.stroke();
   }
   c.restore();
@@ -5144,26 +5224,25 @@ function tryDfS1(p){
   flash('#ff5eb8', .18);
   if(!free) toast(targets.length>1 ? `半月斩 · 命中${targets.length}敌` : '半月斩');
 }
+/* 暗杀术：拖动线指示器——小圈永远贴在敌人身上（你拖到谁就是谁，不会停在空气上），
+   瞬移到锁定目标身前必定命中；范围内没有敌人则不释放、不耗冷却 */
 function tryDfS3(p){
   const hasMark = (p.dfMarks||0)>=3;
   if(!isNoCd() && p.df3Cd>0 && !hasMark) return;
-  let target = null, bestScore = Infinity;
-  for(const e of G.enemies){
-    if(e.dead || e.hp<=0) continue;
-    const d = Math.hypot(e.x-p.x, e.y-p.y);
-    if(d > 360) continue;
-    /* 优先血量百分比最低的残血目标 */
-    const score = (e.hp / (e.hpMax||1)) + (d / 1200);
-    if(score < bestScore){ bestScore = score; target = e; }
-  }
-  if(!target){ toast('暗杀术 · 附近无目标'); return; }
+  const cast = preciseCast(p);
+  if(!anyInRange(p, 'df')){ toast('暗杀术 · 范围内无敌人'); return; }        /* 不耗冷却 */
+  const target = aimLockTarget(p, cast.ang, cast.dist, 'df', null);
+  if(!target){ toast('暗杀术 · 范围内无敌人'); return; }                      /* 不耗冷却 */
   const free = dfConsumeMark(p);
   if(!free) p.df3Cd = p.pw.skill3.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
   if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   const ox = p.x, oy = p.y;
-  const ang = Math.atan2(target.y - oy, target.x - ox);
-  const tx = clamp(target.x - Math.cos(ang)*(target.r+10), 16, G.arena.w-16);
-  const ty = clamp(target.y - Math.sin(ang)*(target.r+10), 22, G.arena.h-16);
+  const ang = Math.atan2((target.y - 8) - (oy - 8), target.x - ox);
+  const land = dfLanding(p, target);
+  const tx = land.x, ty = land.y;
+  p.tgt = null;
+  p.aimAng = ang; p.aimX = Math.cos(ang); p.aimY = Math.sin(ang);
+  p.face = p.aimX < 0 ? -1 : 1;
   /* 瞬移残影路径 */
   for(let i=0;i<6;i++){
     const f=i/5;
@@ -5172,27 +5251,31 @@ function tryDfS3(p){
   p.x = tx; p.y = ty; resolveBlocks(p);
   p.inv = Math.max(p.inv, .42);               /* 突进期间无敌不可选中 */
   p.dfDrT = 4.0;                              /* 标记期间受到伤害降低25% */
-  const alreadyMarked = (target.dfMarkT||0) > 0;
-  target.dfMarkT = 4.0;
   const baseUlt = 480 * HERO_BALANCE.damageMul;
-  damageEnemy(target, baseUlt, {big:true});
-  if(alreadyMarked && !target.dead){
-    const lostHp = Math.max(0, target.hpMax - target.hp);
-    const execTrue = lostHp * 0.15;
-    if(execTrue > 1) damageEnemy(target, execTrue, {trueDmg:true, big:true});
+  let alreadyMarked = false;
+  if(target){
+    alreadyMarked = (target.dfMarkT||0) > 0;
+    target.dfMarkT = 4.0;
+    damageEnemy(target, baseUlt, {big:true});
+    if(alreadyMarked && !target.dead){
+      const lostHp = Math.max(0, target.hpMax - target.hp);
+      const execTrue = lostHp * 0.15;
+      if(execTrue > 1) damageEnemy(target, execTrue, {trueDmg:true, big:true});
+    }
   }
-  /* 落地暗影顺劈：一人残血，周围全队遭殃 */
+  /* 落地暗影顺劈：一人残血，周围全队遭殃（以落点为圆心） */
   for(const o of G.enemies){
     if(o===target || o.dead || o.hp<=0) continue;
-    if(dist2(o.x, o.y-8, target.x, target.y-8) <= (80+o.r)*(80+o.r)){
+    if(dist2(o.x, o.y-8, p.x, p.y-8) <= (80+o.r)*(80+o.r)){
       damageEnemy(o, baseUlt * 0.75, {big:true});
     }
   }
-  G.slashes.push({x:target.x, y:target.y-8, a:ang, arc:TAU, r:target.r+26, t:0, dur:.30, color:'#ff5eb8'});
-  G.slashes.push({x:target.x, y:target.y-8, a:ang+.7, arc:1.6, r:target.r+22, t:0, dur:.24, color:'#ffffff'});
-  burst(target.x, target.y-8, 20, '#ff5eb8', 190);
+  const sr = (target ? target.r : 14);
+  G.slashes.push({x:p.x, y:p.y-8, a:ang, arc:TAU, r:sr+26, t:0, dur:.30, color:'#ff5eb8'});
+  G.slashes.push({x:p.x, y:p.y-8, a:ang+.7, arc:1.6, r:sr+22, t:0, dur:.24, color:'#ffffff'});
+  burst(p.x, p.y-8, 20, '#ff5eb8', 190);
   flash('#ff5eb8', .24);
-  if(!free) toast(alreadyMarked ? '暗杀术 · 斩杀真伤！' : '暗杀术 · 目标已标记');
+  if(!free) toast(!target ? '暗杀术' : (alreadyMarked ? '暗杀术 · 斩杀真伤！' : '暗杀术 · 目标已标记'));
 }
 function updateDf(p, dt){
   if(p.pw.id!=='df') return;
@@ -5672,54 +5755,22 @@ function xzAddMark(e, n){
   e.xzMark = (e.xzMark||0) + (n||1);
   e.xzMarkT = 10.0;
 }
-function xzPickDashTarget(p){
-  const maxR = 155;
-  const noCd = isNoCd();
-  const inRange = [];
-  for(const e of G.enemies){
-    if(e.dead || e.hp<=0) continue;
-    const d = Math.hypot(e.x - p.x, e.y - p.y);
-    if(d <= maxR + e.r) inRange.push({ e, d });
-  }
-  if(!inRange.length) return { target:null, lockedOnly:false };
-  /* 优先选择当前未处于0.5秒锁定冷却的敌人（像哪吒2技能一样支持多目标连翻） */
-  const unlocked = noCd ? inRange : inRange.filter(it => (it.e.xzDashLockT||0) <= 0);
-  if(!unlocked.length){
-    return { target:inRange[0].e, lockedOnly:true };
-  }
-  if(p.tgt && !p.tgt.dead && p.tgt.hp>0){
-    const found = unlocked.find(it => it.e === p.tgt);
-    if(found) return { target:found.e, lockedOnly:false };
-  }
-  const ax = Math.cos(p.aimAng||0), ay = Math.sin(p.aimAng||0);
-  let best = unlocked[0].e, bestScore = Infinity;
-  for(const it of unlocked){
-    const dx = it.e.x - p.x, dy = it.e.y - p.y, d = it.d || 1;
-    const dot = (dx*ax + dy*ay) / d;
-    const score = d - dot * 55;
-    if(score < bestScore){ bestScore = score; best = it.e; }
-  }
-  return { target:best, lockedOnly:false };
-}
+/* 穿星：拖动线指示器——线由你拖，范围内有敌人就必定锁定命中（按你的线和小圈挑最贴近的那个），
+   冲向锁定目标并翻越穿过它落到其身后；范围内没有敌人则不释放、不耗冷却 */
 function tryXingzunS1(p){
   if(!isNoCd() && p.skillCd > 0) return;
-  const picked = xzPickDashTarget(p);
-  if(!picked.target){
-    toast('穿星 · 范围内无锁定目标');
-    return;
-  }
-  if(picked.lockedOnly && !isNoCd()){
-    toast('穿星 · 0.5秒内不可对同一敌人重复释放');
-    return;
-  }
-  const target = picked.target;
+  const cast = preciseCast(p);
+  if(!anyInRange(p, 'xz')){ toast('穿星 · 范围内无敌人'); return; }             /* 不耗冷却 */
+  const target = aimLockTarget(p, cast.ang, cast.dist, 'xz',
+                               e => isNoCd() || (e.xzDashLockT||0) <= 0);
+  if(!target){ toast('穿星 · 0.5秒内不可对同一敌人重复释放'); return; }          /* 不耗冷却 */
   const x0 = p.x, y0 = p.y;
   const dx = target.x - x0, dy = target.y - y0, d = Math.hypot(dx, dy) || 1;
   const ang = Math.atan2(dy, dx);
-  /* 哪吒2技能式翻越：锁定目标并直接翻越穿过目标落至其身后 */
-  const passDist = d + Math.max(26, target.r + 18);
+  const dashLen = d + Math.max(26, target.r + 18);
+  p.tgt = null;
   p.aimAng = ang; p.aimX = Math.cos(ang); p.aimY = Math.sin(ang);
-  p.tgt = target;
+  p.face = p.aimX < 0 ? -1 : 1;
   p.skillCd = 0.2 * (p.equipFx ? p.equipFx.cdMul : 1);
   if(p.equipFx && p.equipFx.zongshi) p.zongshiT = 4.0;
   /* 释放获得50真实护盾 */
@@ -5728,26 +5779,29 @@ function tryXingzunS1(p){
   const steps = 12;
   let nx = x0, ny = y0;
   for(let i=1;i<=steps;i++){
-    const tx = clamp(x0 + Math.cos(ang)*passDist*(i/steps), 12, G.arena.w-12);
-    const ty = clamp(y0 + Math.sin(ang)*passDist*(i/steps), 16, G.arena.h-12);
+    const tx = clamp(x0 + Math.cos(ang)*dashLen*(i/steps), 12, G.arena.w-12);
+    const ty = clamp(y0 + Math.sin(ang)*dashLen*(i/steps), 16, G.arena.h-12);
     if(!blockAt(tx, ty, p.r)) { nx = tx; ny = ty; }
   }
-  /* 平滑翻越动画（0.13秒翻过目标身位，避免单帧瞬移闪烁） */
-  p.xzVault = { x0, y0, x1:nx, y1:ny, tx:target.x, ty:target.y-8, t:0, dur:0.13 };
-  /* 伤害宽度同司命1技能（e.r + 16），固定低伤害124，命中叠加3层星印，0.5秒内不能对同一个敌人释放 */
+  /* 小圈压住的目标必定命中，线上其余敌人顺带命中：
+     124伤害 + 3层星印，0.5秒内不能对同一敌人重复生效 */
+  let firstHit = null;
   for(const e of G.enemies){
     if(e.dead || e.hp<=0) continue;
-    const hitR = e.r + 16;
+    const hitR = (e.r||0) + XZ_S1_HALF;
     if(e === target || xzSegDist2(e.x, e.y-8, x0, y0-8, nx, ny-8) <= hitR*hitR){
       if(!isNoCd() && (e.xzDashLockT||0) > 0) continue;
       e.xzDashLockT = 0.5;
       damageEnemy(e, 124, {big:false, noScale:true});
       xzAddMark(e, 3);
       burst(e.x, e.y-8, 9, '#ffd740', 135);
+      if(!firstHit) firstHit = e;
     }
   }
+  /* 平滑翻越动画（0.13秒，避免单帧瞬移闪烁） */
+  p.xzVault = { x0, y0, x1:nx, y1:ny, tx:firstHit ? firstHit.x : null, ty:firstHit ? firstHit.y-8 : null, t:0, dur:0.13 };
   if(!p.xzFx) p.xzFx = [];
-  p.xzFx.push({kind:'vault', x0, y0:y0-8, x1:nx, y1:ny-8, tx:target.x, ty:target.y-8, t:0, dur:0.26});
+  p.xzFx.push({kind:'vault', x0, y0:y0-8, x1:nx, y1:ny-8, tx:firstHit ? firstHit.x : null, ty:firstHit ? firstHit.y-8 : null, t:0, dur:0.26});
   for(let i=0;i<=8;i++){
     const f = i/8;
     const arcY = lerp(y0-8, ny-8, f) - Math.sin(f*Math.PI)*14;
@@ -5837,7 +5891,7 @@ function drawXingzunFx(){
       c.strokeStyle = '#ffffff'; c.globalAlpha = al; c.lineWidth = 1.5;
       c.beginPath(); c.moveTo(fx.x0, fx.y0); c.quadraticCurveTo(mx, my, fx.x1, fx.y1); c.stroke();
       c.restore();
-      ring(fx.tx, fx.ty, 10 + (1-al)*12, '#ffd740', al*0.9, 1.8);
+      if(fx.tx != null) ring(fx.tx, fx.ty, 10 + (1-al)*12, '#ffd740', al*0.9, 1.8);
     } else if(fx.kind==='pull'){
       for(const pt of fx.pts){
         line(pt.x, pt.y - 70*al, pt.x, pt.y, '#ffd740', al*0.9, 2.2);
@@ -7047,9 +7101,10 @@ function updateBattle(dt){
     p.aimX = Math.cos(p.aimAng); p.aimY = Math.sin(p.aimAng);
     p.face = p.aimX < 0 ? -1 : 1;
     if(boost && Math.abs(angDelta(p.aimAng, want)) < .02) p.turnBoost = 0;
-    /* 指示器按下但未拖动时，自动锁敌同步指示器指向 */
+    /* 指示器按下但未拖动时，同步指示器指向：锁定型技能只跟随鼠标/摇杆，不自动锁"最近/最低血" */
     if(I.ind && I.ind.on && !I.ind.dragged){
-      I.ind.ang = want;
+      const sp = getSkillIndicatorSpec(p, I.ind.slot);
+      I.ind.ang = (sp && sp.type==='lock') ? preciseAimAng(p) : want;
     }
   }
   p.roll = (p.roll||0) + Math.hypot(p.vx,p.vy)*dt*0.16;
