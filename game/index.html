@@ -8505,6 +8505,17 @@ function boot(){
   showScreen('title');
   requestAnimationFrame(loop);
 }
+// Prevent browser-level pinch/double-tap zoom on mobile while preserving game controls.
+(function disableBrowserZoom(){
+  const preventZoom = (event) => event.preventDefault();
+  document.addEventListener('gesturestart', preventZoom, {passive:false});
+  document.addEventListener('gesturechange', preventZoom, {passive:false});
+  document.addEventListener('gestureend', preventZoom, {passive:false});
+  document.addEventListener('dblclick', preventZoom, {passive:false});
+  document.addEventListener('touchmove', (event) => {
+    if(event.touches.length > 1) event.preventDefault();
+  }, {passive:false});
+})();
 boot();
 </script>
 </body>
