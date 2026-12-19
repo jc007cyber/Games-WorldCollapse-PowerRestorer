@@ -786,7 +786,7 @@ const POWERS = [
   { id:'machao', name:'马超', color:'#1e4fd6', color2:'#0a1a4a', metal:'#ffe875', hp:175, moveSpeedMul:1.10,
     weapon:'冷晖枪', tagline:'寒枪惊电，疾风千里追魂',
     atk:{mode:'melee', dmg:30, cd:.35, range:56, arc:1.25, kb:70},
-    passive:'魔影突袭：释放技能叠移速（最高 3 层，5s）；拾枪获 5s 加速（可叠 2 层：1层 5s→2s +20%→+55% 巅峰，2层加成 ×1.25，2s→0s 保持巅峰）并存 1 次强普（最多 2 次，独立 5s 不重置）；额外移速转化为额外伤害（最高 +30%）；强普命中回血并减全技能 1s 冷却。大招收回的枪仅保留黄色标识。',
+    passive:'魔影突袭：释放技能叠移速（最高 3 层，5s）；拾枪获 5s 加速（可叠 2 层：1层 5s→2s +20%→+55% 巅峰，2层加成 ×1.25，2s→0s 保持巅峰）并存 1 次强普（最多 2 次，独立 5s 不重置）；额外移速转化为额外伤害（最高 +30%）；强普命中回血并减全技能 1s 冷却。',
     skill:{ name:'萧索之刃', duration:0, cooldown:3,
       desc:'瞬发无前后摇：投掷冷晖枪（距离=1次强化突刺+拾取范围），插地持续 10 秒；直接击败目标时加速继续飞行并对后续目标 +50% 伤害。' },
     skill2:{ name:'日落孤枪', duration:0, cooldown:3,
@@ -795,7 +795,7 @@ const POWERS = [
       desc:'瞬发无前后摇：最多储藏 4 次（每 5 秒准备 1 次），召回圈内最近一把冷晖枪贯穿敌人造成伤害与目标已损生命 8% 真实伤害。' },
     brief:'战士 · 掷枪拾枪 · 疾风戳刺' },
   { id:'jing', name:'镜', color:'#b8d8ff', color2:'#23325c', metal:'#e8f4ff', hp:205, moveSpeedMul:1.09,
-    weapon:'破镜双刃', tagline:'破碎之镜，万象映影',
+    weapon:'破镜匕首', tagline:'破碎之镜，万象映影',
     atk:{mode:'melee', dmg:46, cd:.34, range:56, arc:1.65, kb:65},
     passive:'铸镜：自带25%刺客穿透；本体与镜像分别留下两种印记，同时拥有时触发碎裂爆炸造成伤害与目标已损生命 4% 真实伤害并刷新【开锋】【裂空】冷却（刷新冷却 5s，大招【见影】期间 2s；刷新冷却期间印记仍会爆炸并造成同样伤害，仅不刷新冷却）。',
     skill:{ name:'开锋', duration:0, cooldown:3,
@@ -2542,16 +2542,15 @@ const WEAPON_DEFS = {
   }},
   jing:{ frames:32, rotate:true, render(g){
     const s=S(g);
-    /* 镜·破镜双刃：曜银镜柄 + 裂光菱刃 + 冰蓝碎芒 */
-    s.ln(4,22,19,22,2,'#23325c');
-    s.ln(5,22,18,22,1,'#b8d8ff');
-    s.r(18,19,3,7,'#e8f4ff');
-    s.ln(21,22,42,22,3,'#4a76b8');
-    s.ln(22,21,43,21,1,'#b8d8ff');
-    s.ln(24,22,44,22,1,'#ffffff');
-    s.ln(21,19,31,17,1,'#e8f4ff');
-    s.ln(21,25,31,27,1,'#b8d8ff');
-    s.d(44,22,'#ffffff');
+    /* 镜·破镜匕首：短柄曜银护手 + 凌厉三角镜刃匕首 + 冰蓝高光 */
+    s.ln(10,22,18,22,2,'#1e2d54');
+    s.ln(11,22,17,22,1,'#7fb8ff');
+    s.r(18,19,2,7,'#e8f4ff');
+    s.ln(20,21,31,21,1,'#e8f4ff');
+    s.ln(20,22,34,22,2,'#4a76b8');
+    s.ln(20,23,31,23,1,'#b8d8ff');
+    s.ln(22,22,34,22,1,'#ffffff');
+    s.d(35,22,'#ffffff');
   }}
 };
 function computeBladeGeo(canvas, grip){
@@ -3984,7 +3983,7 @@ function getSkillIndicatorSpec(p, slot){
   }
   if(id==='jing'){
     if(slot==='s1') return {type:'line', len:92, width:34};
-    if(slot==='s2') return {type:'circle', r:76};
+    if(slot==='s2') return {type:'circle', r:76, dir:true};
     return p.jgDomain ? {type:'aura', r:48} : {type:'line', len:135, width:46};
   }
   if(id==='life'){
@@ -4067,11 +4066,25 @@ function drawSkillIndicator(c, p){
     c.restore();
     return;
   }
-  /* 非自身增益技能才画外圈施法范围虚线圆（锁定型技能的范围圈在下面单独画成实线） */
+  /* 非自身增益技能才画外圈施法范围圆 */
   if(spec.type!=='aura' && spec.type!=='lock' && spec.type!=='karmaLock'){
     const outerR = spec.range || spec.len || spec.r || 120;
     c.strokeStyle = col; c.lineWidth = 1.4; c.globalAlpha = 0.92;
     c.beginPath(); c.arc(cx, cy, outerR, 0, TAU); c.stroke();
+    if(spec.type==='circle' && spec.dir){
+      const ax = cx + Math.cos(ang)*outerR, ay = cy + Math.sin(ang)*outerR;
+      c.save();
+      c.strokeStyle = heroMetal; c.lineWidth = 1.5; c.globalAlpha = 1;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(ax, ay); c.stroke();
+      const perp = ang + Math.PI/2;
+      c.beginPath();
+      c.moveTo(ax, ay);
+      c.lineTo(ax - Math.cos(ang)*9 + Math.cos(perp)*5, ay - Math.sin(ang)*9 + Math.sin(perp)*5);
+      c.moveTo(ax, ay);
+      c.lineTo(ax - Math.cos(ang)*9 - Math.cos(perp)*5, ay - Math.sin(ang)*9 - Math.sin(perp)*5);
+      c.stroke();
+      c.restore();
+    }
   }
   if(spec.type==='line'){
     const L = spec.len, hw = (spec.width||24)/2;
@@ -5797,7 +5810,7 @@ function mcPickupSpear(p, fromUlt){
   p.mcHasteT = 5.0;
   mcSyncEmp(p);
   burst(p.x, p.y-8, 8, '#1e4fd6', 120);
-  G.slashes.push({x:p.x, y:p.y-8, a:0, arc:TAU, r:24, t:0, dur:.18, color:fromUlt?'#ffe875':'#1e4fd6'});
+  G.slashes.push({x:p.x, y:p.y-8, a:0, arc:TAU, r:24, t:0, dur:.18, color:'#1e4fd6'});
 }
 function mcThrustDir(p){
   /* 戳击朝当前方向：移动摇杆优先，其次鼠标实时方向，最后当前朝向（不锁死在上次丢枪处） */
@@ -5834,7 +5847,7 @@ function mcEmpAttack(p, ang, baseDmg){
     if(e.dead || e.hp<=0) continue;
     if(xzSegDist2(e.x, e.y-8, x0, y0, x1, y1) <= (22 + (e.r||8))*(22 + (e.r||8))){
       damageEnemy(e, dmg, {big:true});
-      burst(e.x, e.y-8, 8, fromUlt?'#ffe875':'#1e4fd6', 140);
+      burst(e.x, e.y-8, 8, '#1e4fd6', 140);
       hitAny = true;
     }
   }
@@ -6036,13 +6049,13 @@ function drawMachaoFx(){
     const fx = p.mcThrustFx;
     const al = 1 - clamp(fx.t / fx.dur, 0, 1);
     const nx = -Math.sin(fx.ang)*4, ny = Math.cos(fx.ang)*4;
-    line(fx.x0, fx.y0, fx.x1, fx.y1, fx.fromUlt?'#ffe875':'#1e4fd6', 0.95*al, 6*al + 2);
+    line(fx.x0, fx.y0, fx.x1, fx.y1, '#1e4fd6', 0.95*al, 6*al + 2);
     line(fx.x0+nx, fx.y0+ny, fx.x1, fx.y1, '#6699ff', 0.65*al, 1.6);
     line(fx.x0-nx, fx.y0-ny, fx.x1, fx.y1, '#6699ff', 0.65*al, 1.6);
     line(fx.x0, fx.y0, fx.x1, fx.y1, '#e6eeff', 0.95*al, 1.8);
   }
   if((p.mcEmp||0)>0 && (p.mcEmpT||0)>0){
-    ring(p.x, p.y-8, 17 + Math.sin(G.time*14)*2, '#ffe875', .72, 1.5);
+    ring(p.x, p.y-8, 17 + Math.sin(G.time*14)*2, '#1e4fd6', .72, 1.5);
   }
 }
 /* ===== 镜（四技能）：铸镜 / 开锋(3s) / 裂空(3s) / 见影(充能·30s·10s) / 移形(充能·10s·4次·霸体减伤30%) ===== */
@@ -6105,6 +6118,20 @@ function jgMarkHit(p, e, isMirror){
     flash('#b8d8ff', .12);
   }
 }
+function jgClampInDomain(x, y, d){
+  if(d){
+    const maxR = Math.max(8, d.r - 12);
+    let dx = x - d.x, dy = (y - 8) - d.y;
+    const dist = Math.hypot(dx, dy);
+    if(dist > maxR){
+      dx = dx / dist * maxR;
+      dy = dy / dist * maxR;
+      x = d.x + dx;
+      y = d.y + 8 + dy;
+    }
+  }
+  return { x: clamp(x, 16, G.arena.w-16), y: clamp(y, 20, G.arena.h-16) };
+}
 function jgSpawnTempMirror(p, ang){
   if(p.jgMirror) return;
   const nx = -Math.sin(ang), ny = Math.cos(ang);
@@ -6113,6 +6140,7 @@ function jgSpawnTempMirror(p, ang){
     y: clamp(p.y + ny * 24, 20, G.arena.h-16),
     ang, t: 0, dur: 2.0, temp: true, dash: null, atkCd: 0
   };
+  p._jgLastX = p.x; p._jgLastY = p.y;
 }
 function jgMirrorAttack(p, ang, baseDmg){
   const m = p.jgMirror;
@@ -6160,10 +6188,11 @@ function tryJingS1(p){
   if(p.jgMirror){
     const m = p.jgMirror;
     const mx0 = m.x, my0 = m.y - 8;
-    const mx1 = clamp(mx0 + ux*92, 14, G.arena.w-14), my1 = clamp(my0 + uy*92, 20, G.arena.h-14);
-    m.dash = { x0:m.x, y0:m.y, x1:mx1, y1:my1+8, t:0, dur:0.14 };
+    const rawMx1 = mx0 + ux*92, rawMy1 = my0 + 8 + uy*92;
+    const mc = jgClampInDomain(rawMx1, rawMy1, p.jgDomain);
+    m.dash = { x0:m.x, y0:m.y, x1:mc.x, y1:mc.y, t:0, dur:0.14 };
     m.ang = ang;
-    jgDashHitLine(p, mx0, my0, mx1, my1, dmg * 0.65, true);
+    jgDashHitLine(p, mx0, my0, mc.x, mc.y - 8, dmg * 0.65, true);
   }
   flash('#b8d8ff', .12);
 }
@@ -6188,12 +6217,14 @@ function jgDoS2At(p, x, y, dmg, isMirror){
   G.slashes.push({x, y:y-8, a:0, arc:TAU, r:R*0.65, t:0, dur:.18, color:'#ffffff'});
 }
 function tryJingS2(p){
-  /* 裂空（8s）：周围横扫 + 1s 50% 衰减加速 + 命中回血（第2目标起衰减至25%）；无镜像时召唤 2s 镜像同步释放 */
+  /* 裂空（3s）：周围横扫 + 1s 50% 衰减加速 + 命中回血（第2目标起衰减至25%）；拖动方向控制镜像生成朝向 */
+  const ang = getIndicatorCastAng(p);
   p.jgHasteT = 1.0;
   const dmg = 175 * HERO_BALANCE.damageMul;
   jgDoS2At(p, p.x, p.y, dmg, false);
-  if(!p.jgMirror) jgSpawnTempMirror(p, p.aimAng||0);
+  if(!p.jgMirror) jgSpawnTempMirror(p, ang);
   if(p.jgMirror){
+    p.jgMirror.ang = ang;
     jgDoS2At(p, p.jgMirror.x, p.jgMirror.y, dmg * 0.65, true);
   }
   flash('#b8d8ff', .10);
@@ -6211,8 +6242,9 @@ function tryJingSwap(p){
   p.slowT = 0;
   triggerZongshi(p);
   const px = p.x, py = p.y, mx = p.jgMirror.x, my = p.jgMirror.y;
+  const mc = jgClampInDomain(px, py, p.jgDomain); /* 镜像换位后也不得超出大招领域圈 */
   p.jgDash = { x0:px, y0:py, x1:mx, y1:my, t:0, dur:0.12, isSwap:true };
-  p.jgMirror.dash = { x0:mx, y0:my, x1:px, y1:py, t:0, dur:0.12 };
+  p.jgMirror.dash = { x0:mx, y0:my, x1:mc.x, y1:mc.y, t:0, dur:0.12 };
   G.slashes.push({x:px, y:py-8, a:0, arc:TAU, r:30, t:0, dur:.20, color:'#e8f4ff'});
   G.slashes.push({x:mx, y:my-8, a:0, arc:TAU, r:30, t:0, dur:.20, color:'#7fb8ff'});
   burst(px, py-8, 10, '#e8f4ff', 140);
@@ -6261,13 +6293,14 @@ function tryJingS3(p){
     }
   }
   p.jgDash = { x0:p.x, y0:p.y, x1:clamp(cx + ux*52, 16, G.arena.w-16), y1:clamp(cy + 8 + uy*52, 20, G.arena.h-16), t:0, dur:0.16 };
-  p.jgDomain = { x:cx, y:cy, r:R, t:0, dur:10.0 };
+  p.jgDomain = { x:cx, y:cy, r:R, ux, uy, t:0, dur:10.0 };
   p.jgSwapCd = 0;
+  const mcInit = jgClampInDomain(cx - ux*52, cy + 8 - uy*52, p.jgDomain);
   p.jgMirror = {
-    x: clamp(cx - ux*52, 16, G.arena.w-16),
-    y: clamp(cy + 8 - uy*52, 20, G.arena.h-16),
+    x: mcInit.x, y: mcInit.y,
     ang: ang + Math.PI, t:0, dur:10.0, temp:false, dash:null, atkCd:0
   };
+  p._jgLastX = p.x; p._jgLastY = p.y;
   p.jgShards = [];
   for(let i=0;i<8;i++){
     const a = i * (TAU / 8);
@@ -6330,12 +6363,31 @@ function updateJing(p, dt){
     if(m.dash){
       m.dash.t += dt;
       const f = clamp(m.dash.t / m.dash.dur, 0, 1);
-      m.x = lerp(m.dash.x0, m.dash.x1, f);
-      m.y = lerp(m.dash.y0, m.dash.y1, f);
+      const mc = jgClampInDomain(lerp(m.dash.x0, m.dash.x1, f), lerp(m.dash.y0, m.dash.y1, f), p.jgDomain);
+      m.x = mc.x; m.y = mc.y;
       if(f >= 1) m.dash = null;
+    } else if(p.jgDomain && !m.temp){
+      /* 大招领域镜像：沿垂直于施法轴线的镜面与本体实时对称移动，并强制锁在领域圈内 */
+      const d = p.jgDomain;
+      const ux = d.ux != null ? d.ux : 1, uy = d.uy != null ? d.uy : 0;
+      const rx = p.x - d.x, ry = (p.y - 8) - d.y;
+      const dot = rx * ux + ry * uy;
+      const mc = jgClampInDomain(d.x + (rx - 2 * dot * ux), d.y + 8 + (ry - 2 * dot * uy), d);
+      m.x = mc.x; m.y = mc.y;
+      const mx = Math.cos(p.aimAng||0), my = Math.sin(p.aimAng||0);
+      const md = mx * ux + my * uy;
+      m.ang = Math.atan2(my - 2 * md * uy, mx - 2 * md * ux);
+    } else if(m.temp){
+      /* 1/2 技能临时镜像：跟随本体移动增量同步移动 */
+      const dx = p._jgLastX != null ? (p.x - p._jgLastX) : 0;
+      const dy = p._jgLastY != null ? (p.y - p._jgLastY) : 0;
+      m.x = clamp(m.x + dx, 16, G.arena.w-16);
+      m.y = clamp(m.y + dy, 20, G.arena.h-16);
+      m.ang = p.aimAng || m.ang;
     }
     if(m.t >= m.dur) p.jgMirror = null;
   }
+  p._jgLastX = p.x; p._jgLastY = p.y;
   if(p.jgDomain){
     const d = p.jgDomain;
     d.t += dt;
@@ -6379,6 +6431,11 @@ function drawJingFx(){
     const al = clamp((d.dur - d.t) / 0.8, 0.25, 1);
     ring(d.x, d.y, d.r, '#b8d8ff', 0.85*al, 1.8);
     ring(d.x, d.y, d.r * 0.96, '#ffffff', 0.45*al, 1.0);
+    /* 大招镜面中轴分割线（垂直于施法轴线，贯穿整个领域圆） */
+    const ux = d.ux != null ? d.ux : 1, uy = d.uy != null ? d.uy : 0;
+    const tx = -uy, ty = ux;
+    line(d.x - tx*d.r, d.y - ty*d.r, d.x + tx*d.r, d.y + ty*d.r, '#7fb8ff', 0.45*al, 4.0);
+    line(d.x - tx*d.r, d.y - ty*d.r, d.x + tx*d.r, d.y + ty*d.r, '#e8f4ff', 0.88*al, 1.8);
     for(const sh of p.jgShards){
       if(sh.respawnT > 0 && !sh.flying) continue;
       pxo(sh.x - 2, sh.y - 2, 5, 5, sh.flying?'#ffffff':'#e8f4ff', 0.95*al);
@@ -6387,10 +6444,13 @@ function drawJingFx(){
   }
   if(p.jgMirror){
     const m = p.jgMirror;
-    const al = m.temp ? clamp((m.dur - m.t) / 0.5, 0.25, 0.78) : 0.78;
-    pxell(m.x, m.y - 8, 8, 8, '#7fb8ff', 0.55*al);
-    pxell(m.x, m.y - 8, 5, 5, '#e8f4ff', 0.75*al);
-    ring(m.x, m.y - 8, 13, '#b8d8ff', 0.7*al, 1.2);
+    const al = m.temp ? clamp((m.dur - m.t) / 0.5, 0.25, 0.78) : 0.82;
+    const ma = m.ang || 0;
+    pxell(m.x, m.y - 3, 7, 3, '#1e2d54', 0.45*al);
+    pxell(m.x, m.y - 8, 6, 7, '#7fb8ff', 0.65*al);
+    pxell(m.x, m.y - 10, 4, 4, '#e8f4ff', 0.82*al);
+    line(m.x + Math.cos(ma)*4, m.y - 8 + Math.sin(ma)*4, m.x + Math.cos(ma)*11, m.y - 8 + Math.sin(ma)*11, '#e8f4ff', 0.9*al, 1.8);
+    ring(m.x, m.y - 8, 12, '#b8d8ff', 0.65*al, 1.1);
   }
   for(const e of G.enemies){
     if(e.dead || e.hp<=0) continue;
