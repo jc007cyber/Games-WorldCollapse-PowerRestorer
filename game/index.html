@@ -803,9 +803,9 @@ const POWERS = [
     skill2:{ name:'裂空', duration:0, cooldown:3,
       desc:'横扫周围敌人造成伤害并获得 1s 衰减移速（50%），每命中 1 名敌人回复生命（第 1 目标 16% 最大生命，后续衰减至 25%）；无镜像时生成持续 2s 的镜像同步释放。' },
     skill3:{ name:'见影', duration:10, cooldown:30,
-      desc:'初始 1 次充能（上限 4 次，无充能时 30s 回复 1 次）：向前飞出并将路径敌人拉至中心定身 1s，展开持续 10s 的镜像空间与 8 枚镜片碎片并生成常驻镜像（本体离开圈外则领域与镜像立刻销毁）。持续期间 3 技能也变为【换位】；本体与镜像同时攻击到敌人立刻获得 1 次充能。' },
+      desc:'向前飞出并将路径敌人拉至中心定身 1s，本体精确落于中心并展开持续 10s 的镜像空间与 8 枚镜片碎片（本体离开圈外则领域与镜像立刻销毁）。持续期间 3 技能也变为【换位】；本体与镜像同时命中目标立刻为 4 技能【移形】充能 1 次。' },
     skill4:{ name:'移形', duration:0, cooldown:0,
-      desc:'每 10s 储存 1 次（上限 4 次；大招期间造成伤害立刻获得 1 次充能）：无冷却与镜像互换位置，换位期间霸体并减伤 30%。3 技能【见影】持续期间按 3 或 4 技能均可换位。' },
+      desc:'每 10s 储存 1 次（上限 4 次；大招期间本体与镜像同时命中目标立刻充能 1 次）：无冷却与镜像互换位置，换位期间霸体并减伤 30%。裂空后 1s 内按移形触发【24 瞬步】。' },
     brief:'刺客 · 四技能 · 镜像换位' }
 ];
 const isThreeSkillHero = id => id==='blade' || id==='df' || id==='siming' || id==='xingzun' || id==='time' || id==='guanyu' || id==='machao' || id==='jing';
@@ -2059,7 +2059,7 @@ function isSkillSlotReady(p, slot){
   if(slot==='s3'){
     if(isThreeSkillHero(id)){
       if(id==='machao') return noCd || (p.mcCharges||0)>0;
-      if(id==='jing') return p.jgDomain ? (noCd || (p.jg4Charges||0)>0) : (noCd || (p.jgCharges||0)>0);
+      if(id==='jing') return p.jgDomain ? (noCd || (p.jg4Charges||0)>0) : (noCd || (p.jg3Cd||0)<=0);
       const s3cd = id==='df' ? (p.df3Cd||0) : id==='siming' ? (p.sm3Cd||0) : id==='xingzun' ? (p.xz3Cd||0) : id==='time' ? (p.time3Cd||0) : id==='guanyu' ? (p.gy3Cd||0) : (p.blade3Cd||0);
       return noCd || s3cd<=0 || dfGlow;
     }
@@ -4528,7 +4528,7 @@ function makePlayer(pwId){
     xz3Cd:0, xzFx:[], time3Cd:0, timeHasteT:0, timeShieldAmt:0, timeShieldT:0, timeDial:null,
     gyCharge:0, gyCharged:false, gy3Cd:0, gyUltT:0, gyPurifyT:0, gyDash:null,
     mcCharges:4, mcChargeT:0, mcUltT:0, mcEmp:0, mcEmpT:0, mcEmpQueue:[], mcUltEmp:false, mcHasteT:0, mcHasteN:0, mcSkillHasteT:0, mcSkillHasteN:0, mcSpears:[], mcFlying:[], mcDash:null, mcThrustT:0, mcThrustAng:0, mcThrustFx:null,
-    jgPassCd:0, jgEmpAtk:false, jgEmpT:0, jgHasteT:0, jg3Cd:0, jgCharges:1, jgMaxCharges:4, jg4Charges:4, jg4Cd:0, jg4GainCd:0, jgSwapBuffT:0, jgBodyHitT:0, jgMirHitT:0, jgPairGainCd:0, jgSwapCd:0, jgDash:null, jgMirror:null, jgDomain:null, jgShards:[], jgShardCd:0,
+    jgPassCd:0, jgEmpAtk:false, jgEmpT:0, jgCombo:null, jgHasteT:0, jg3Cd:0, jg4Charges:4, jg4Cd:0, jgSwapBuffT:0, jgS2CastT:0, jgBodyHitT:0, jgMirHitT:0, jgPairGainCd:0, jgSwapCd:0, jgDash:null, jgMirror:null, jgDomain:null, jgShards:[], jgShardCd:0,
     sprintCd:0, sprintT:0,
     lv:1, xp:0, xpNext:115, jungleStacks:0,
     equipFx:computeEquipFx(), zongshiT:0, zongshiCd:0, mingdaoCd:0, echoCd:0, maskCd:0, frozenCd:0, bloodRevT:0, bloodRevCd:0, skyActiveT:0, skyCd:0, atkHealCd:0, ltHitCnt:0, revivesLeft:2 };
@@ -5211,17 +5211,12 @@ function doAttack(p){
         const m = p.jgMirror;
         const mInRange = m && !e.dead && dist2(e.x, e.y-8, m.x, m.y-8) <= (range + (e.r||8))*(range + (e.r||8));
         if(jgEmpActive){
-          /* 开锋强化普攻 3 连击：本体与镜像同时命中时交替挂印记，可连续触发 3 次铸镜爆炸 */
+          /* 开锋强化普攻 3 连击：第 1 段立即命中，第 2/3 段间隔 0.09s 在 updateJing 可见连斩 */
           jgBodyHit.add(e);
-          const hitMuls = [1.0, 0.45, 0.45];
-          for(let h=0; h<3; h++){
-            if(e.dead) break;
-            if(h>0) damageEnemy(e, dmg * hitMuls[h], {big:true});
-            jgMarkHit(p, e, false);
-            if(mInRange && !e.dead){
-              damageEnemy(e, dmg * hitMuls[h] * 0.65, {big:false});
-              jgMarkHit(p, e, true);
-            }
+          jgMarkHit(p, e, false);
+          if(mInRange && !e.dead){
+            damageEnemy(e, dmg * 0.65, {big:false});
+            jgMarkHit(p, e, true);
           }
           G.slashes.push({x:e.x, y:e.y-8, a:ea+.5, arc:1.5, r:e.r+16, t:0, dur:.18, color:'#e8f4ff'});
           if(mInRange) burst(e.x, e.y-8, 6, '#b8d8ff', 110);
@@ -5327,8 +5322,11 @@ function doAttack(p){
     /* 怒刃：决胜之刃强化期间，普攻附加雷电（以自身为中心范围70，伤害+眩晕） */
     if(P.id==='blade' && (p.bladeLightning||0)>0) bladeLightningStrike(p, dmg);
     if(P.id==='jing'){
-      if(p.jgMirror) jgMirrorAttack(p, ang, dmg, jgBodyHit, jgEmpActive);
-      if(jgEmpActive){ p.jgEmpAtk = false; p.jgEmpT = 0; }
+      if(p.jgMirror) jgMirrorAttack(p, ang, dmg, jgBodyHit, false);
+      if(jgEmpActive){
+        p.jgEmpAtk = false; p.jgEmpT = 0;
+        p.jgCombo = { hitsLeft: 2, tickT: 0.09, dmg: dmg * 0.45, ang, range };
+      }
     }
     const SWORD_QI_ENABLED = false; /* 剑气系统已休眠 */
     if(SWORD_QI_ENABLED && A.blade){
@@ -6076,31 +6074,24 @@ function drawMachaoFx(){
 /* ===== 镜（四技能）：铸镜 / 开锋(3s) / 裂空(3s) / 见影(充能·30s·10s) / 移形(充能·10s·4次·霸体减伤30%) ===== */
 const JG_MAX_CHARGES = 4;
 const JG_S4_CD = 10;
-function jgGrantS3Charge(p, fxTarget){
+function jgGrantS4Charge(p, fxTarget){
   if(!p || !p.jgDomain || (p.jgPairGainCd||0) > 0) return;
-  const maxChg = p.jgMaxCharges || JG_MAX_CHARGES;
-  p.jgPairGainCd = 1.5;
+  p.jgPairGainCd = 0.8;
   p.jgBodyHitT = 0;
   p.jgMirHitT = 0;
-  p.jgCharges = Math.min(maxChg, (p.jgCharges||0) + 1);
-  if(p.jgCharges >= 1) p.jg3Cd = 0;
+  p.jg4Charges = Math.min(JG_MAX_CHARGES, (p.jg4Charges||0) + 1);
+  if(p.jg4Charges >= JG_MAX_CHARGES) p.jg4Cd = 0;
   const fx = fxTarget || p;
   G.slashes.push({x:fx.x, y:fx.y-8, a:0, arc:TAU, r:26, t:0, dur:.24, color:'#ffd76b'});
   burst(p.x, p.y-8, 12, '#ffd76b', 145);
 }
 function jgMarkHit(p, e, isMirror){
   if(!p || !e || e.dead) return;
-  if(p.jgMirror && (p.jgSwapCd||0) > 0) p.jgSwapCd = 0; /* 造成伤害立刻解锁换位 */
   if(p.jgDomain){
-    if((p.jg4GainCd||0)<=0){
-      p.jg4GainCd = 0.35;
-      p.jg4Charges = Math.min(JG_MAX_CHARGES, (p.jg4Charges||0) + 1);
-      if(p.jg4Charges >= JG_MAX_CHARGES) p.jg4Cd = 0;
-    }
     if(isMirror) p.jgMirHitT = 0.25;
     else p.jgBodyHitT = 0.25;
     if(p.jgBodyHitT > 0 && p.jgMirHitT > 0){
-      jgGrantS3Charge(p, e); /* 大招期间本体和镜像同时攻击到敌人：立刻获得 3 技能 1 次充能 */
+      jgGrantS4Charge(p, e); /* 大招期间本体和镜像同时命中目标：直接给 4 技能【移形】充能 +1 次 */
     }
   }
   if(p.jgDomain && (p.jgShardCd||0) <= 0 && p.jgShards && p.jgShards.length){
@@ -6121,7 +6112,7 @@ function jgMarkHit(p, e, isMirror){
       p.skillCd = 0;
       if(p.s2) p.s2.cd = 0;
     }
-    if(p.jgDomain) jgGrantS3Charge(p, e);
+    if(p.jgDomain) jgGrantS4Charge(p, e);
     const lostHp = Math.max(0, (e.hpMax||0) - e.hp);
     damageEnemy(e, 140 * HERO_BALANCE.damageMul, {big:true});
     if(!e.dead && e.hp > 0 && lostHp > 0){
@@ -6254,7 +6245,7 @@ function tryJingS2(p){
   /* 裂空（3s）：周围横扫 + 1s 50% 衰减加速 + 命中回血（第2目标起衰减至25%）；开启 0.6s 24瞬步窗口 */
   const ang = getIndicatorCastAng(p);
   p.jgHasteT = 1.0;
-  p.jgS2CastT = 0.6;
+  p.jgS2CastT = 1.0;
   const dmg = 175 * HERO_BALANCE.damageMul;
   jgDoS2At(p, p.x, p.y, dmg, false);
   if(!p.jgMirror) jgSpawnTempMirror(p, ang);
@@ -6282,7 +6273,8 @@ function tryJingSwap(p){
   const is24 = (p.jgS2CastT||0) > 0;
   p.jgS2CastT = 0;
   if(is24 && sep < 20){
-    const ang = getIndicatorCastAng(p);
+    const mv = (typeof Input!=='undefined' && Input.move) ? Input.move : {x:0, y:0};
+    const ang = Math.hypot(mv.x, mv.y) > 0.15 ? Math.atan2(mv.y, mv.x) : getIndicatorCastAng(p);
     const ux = Math.cos(ang), uy = Math.sin(ang);
     const tx = clamp(px + ux * 72, 16, G.arena.w-16), ty = clamp(py + uy * 72, 20, G.arena.h-16);
     if(p.jgMirror.temp){
@@ -6331,18 +6323,13 @@ function tryJingS4(p){
   tryJingSwap(p);
 }
 function tryJingS3(p){
-  /* 见影（充能·30s·10s）：持续期间 3 技能也是换位；平时消耗 1 次充能飞出拉至中心定身1s并展开镜像空间+8枚镜片 */
+  /* 见影（30s·10s）：持续期间 3 技能也是换位；平时飞出拉至中心定身1s，本体落于正中心并展开镜像空间+8枚镜片 */
   if(p.jgDomain && p.jgMirror){
     tryJingSwap(p);
     return;
   }
-  if(!isNoCd() && (p.jgCharges||0) <= 0) return;
-  if(!isNoCd()){
-    p.jgCharges = Math.max(0, (p.jgCharges||0) - 1);
-    if(p.jgCharges < 1 && (p.jg3Cd||0) <= 0){
-      p.jg3Cd = p.pw.skill3.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
-    }
-  }
+  if(!isNoCd() && (p.jg3Cd||0) > 0) return;
+  p.jg3Cd = p.pw.skill3.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
   triggerZongshi(p);
   const ang = getIndicatorCastAng(p);
   faceTo(p, ang);
@@ -6388,16 +6375,7 @@ function tryJingS3(p){
 }
 function updateJing(p, dt){
   if(p.pw.id!=='jing') return;
-  if((p.jgCharges||0) < 1){
-    if((p.jg3Cd||0) <= 0) p.jg3Cd = p.pw.skill3.cooldown * (p.equipFx ? p.equipFx.cdMul : 1);
-    p.jg3Cd -= dt;
-    if(p.jg3Cd <= 0){
-      p.jgCharges = Math.min(p.jgMaxCharges||JG_MAX_CHARGES, (p.jgCharges||0) + 1);
-      p.jg3Cd = 0;
-    }
-  } else if(p.jg3Cd > 0){
-    p.jg3Cd = 0;
-  }
+  if(p.jg3Cd>0) p.jg3Cd = Math.max(0, p.jg3Cd - dt);
   if((p.jg4Charges||0) < JG_MAX_CHARGES){
     if((p.jg4Cd||0) <= 0) p.jg4Cd = JG_S4_CD * (p.equipFx ? p.equipFx.cdMul : 1);
     p.jg4Cd -= dt;
@@ -6408,9 +6386,35 @@ function updateJing(p, dt){
   } else if(p.jg4Cd > 0){
     p.jg4Cd = 0;
   }
+  if(p.jgCombo){
+    p.jgCombo.tickT -= dt;
+    if(p.jgCombo.tickT <= 0){
+      const cb = p.jgCombo;
+      const hitAng = cb.ang + (cb.hitsLeft === 2 ? 0.55 : -0.55);
+      const R = cb.range || heroRange(p.pw);
+      const m = p.jgMirror;
+      G.slashes.push({x:p.x, y:p.y-8, a:hitAng, arc:1.7, r:R+8, t:0, dur:.18, color:'#e8f4ff'});
+      if(m) G.slashes.push({x:m.x, y:m.y-8, a:(m.ang!=null?m.ang:hitAng), arc:1.6, r:R+4, t:0, dur:.18, color:'#7fb8ff'});
+      for(const e of G.enemies){
+        if(e.dead || e.hp<=0) continue;
+        const bHit = dist2(e.x, e.y-8, p.x, p.y-8) <= (R + (e.r||8))*(R + (e.r||8));
+        const mHit = m && dist2(e.x, e.y-8, m.x, m.y-8) <= (R + (e.r||8))*(R + (e.r||8));
+        if(bHit){
+          damageEnemy(e, cb.dmg, {big:true});
+          jgMarkHit(p, e, false);
+        }
+        if(mHit && !e.dead){
+          damageEnemy(e, cb.dmg * 0.65, {big:false});
+          jgMarkHit(p, e, true);
+        }
+      }
+      cb.hitsLeft--;
+      if(cb.hitsLeft <= 0) p.jgCombo = null;
+      else cb.tickT = 0.09;
+    }
+  }
   if(p.jgPassCd>0) p.jgPassCd = Math.max(0, p.jgPassCd - dt);
   if(p.jgSwapCd>0) p.jgSwapCd = Math.max(0, p.jgSwapCd - dt);
-  if(p.jg4GainCd>0) p.jg4GainCd = Math.max(0, p.jg4GainCd - dt);
   if(p.jgSwapBuffT>0){
     p.jgSwapBuffT = Math.max(0, p.jgSwapBuffT - dt);
     p.slowT = 0; /* 换位期间霸体免减速/免控 */
@@ -9490,7 +9494,7 @@ function updateHud(){
 
   let ulShow=false, ulTxt='';
   if(isThreeSkillHero(p.pw.id)){
-    const s3cd = p.pw.id==='machao' ? ((p.mcCharges||0)>0 ? 0 : (p.mcChargeT||0)) : p.pw.id==='jing' ? (p.jgDomain ? ((p.jg4Charges||0)>0 ? 0 : (p.jg4Cd||0)) : ((p.jgCharges||0)>0 ? 0 : (p.jg3Cd||0))) : p.pw.id==='df' ? (p.df3Cd||0) : p.pw.id==='siming' ? (p.sm3Cd||0) : p.pw.id==='xingzun' ? (p.xz3Cd||0) : p.pw.id==='time' ? (p.time3Cd||0) : p.pw.id==='guanyu' ? (p.gy3Cd||0) : (p.blade3Cd||0);
+    const s3cd = p.pw.id==='machao' ? ((p.mcCharges||0)>0 ? 0 : (p.mcChargeT||0)) : p.pw.id==='jing' ? (p.jgDomain ? ((p.jg4Charges||0)>0 ? 0 : (p.jg4Cd||0)) : (p.jg3Cd||0)) : p.pw.id==='df' ? (p.df3Cd||0) : p.pw.id==='siming' ? (p.sm3Cd||0) : p.pw.id==='xingzun' ? (p.xz3Cd||0) : p.pw.id==='time' ? (p.time3Cd||0) : p.pw.id==='guanyu' ? (p.gy3Cd||0) : (p.blade3Cd||0);
     if(!noCd && s3cd>0){ ulShow=true; ulTxt = s3cd<1 ? `${s3cd.toFixed(2)}` : `${Math.ceil(s3cd)}`; }
     if(p.pw.id==='jing' && D.ultN){
       const jgUn = p.jgDomain ? '换位' : p.pw.skill3.name;
@@ -9515,13 +9519,11 @@ function updateHud(){
   if(S.ulReady!==ulReadyEff){ D.ultBtn.classList.toggle('ready', ulReadyEff); S.ulReady=ulReadyEff; }
   if(D.ultChg){
     const isMc = p.pw.id==='machao';
-    const isJg = p.pw.id==='jing';
-    const hasChg = isMc || isJg;
-    const chgN = isMc ? Math.max(0, p.mcCharges||0) : isJg ? Math.max(0, p.jgCharges||0) : -1;
-    const chgFull = hasChg && chgN >= (isJg ? (p.jgMaxCharges||JG_MAX_CHARGES) : 4);
+    const chgN = isMc ? Math.max(0, p.mcCharges||0) : -1;
+    const chgFull = isMc && chgN >= 4;
     if(S.mcChg!==chgN){
-      D.ultChg.classList.toggle('hidden', !hasChg);
-      if(hasChg) D.ultChg.textContent = String(chgN);
+      D.ultChg.classList.toggle('hidden', !isMc);
+      if(isMc) D.ultChg.textContent = String(chgN);
       S.mcChg = chgN;
     }
     if(S.mcChgFull!==chgFull){ D.ultChg.classList.toggle('full', chgFull); S.mcChgFull = chgFull; }
