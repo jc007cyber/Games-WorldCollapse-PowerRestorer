@@ -799,7 +799,7 @@ const POWERS = [
     atk:{mode:'melee', dmg:46, cd:.34, range:56, arc:1.65, kb:65},
     passive:'铸镜：自带25%刺客穿透；本体与镜像分别留下两种印记，同时拥有时触发碎裂爆炸造成伤害与目标已损生命 4% 真实伤害并刷新【开锋】【裂空】冷却（刷新冷却 5s，大招【见影】期间 2s；刷新冷却期间印记仍会爆炸并造成同样伤害，仅不刷新冷却）。',
     skill:{ name:'开锋', duration:0, cooldown:3,
-      desc:'朝指定方向突进并对路径敌人造成伤害与 30% 减速，强化下次普攻（额外造成 2 次追击伤害）；无镜像时生成持续 2s 的镜像同步突进与攻击。' },
+      desc:'朝指定方向突进并对路径敌人造成伤害与 30% 减速，强化下次普攻为 3 连击（本体与镜像同时命中可连续触发 3 次铸镜爆炸）；无镜像时在身侧（左右对称）生成持续 2s 的镜像。' },
     skill2:{ name:'裂空', duration:0, cooldown:3,
       desc:'横扫周围敌人造成伤害并获得 1s 衰减移速（50%），每命中 1 名敌人回复生命（第 1 目标 16% 最大生命，后续衰减至 25%）；无镜像时生成持续 2s 的镜像同步释放。' },
     skill3:{ name:'见影', duration:10, cooldown:30,
@@ -2935,7 +2935,7 @@ function drawMonsterFx(front){
     }
   }
 }
-function drawHero(p){
+function drawHero(p, isMirror){
   const t=G.time, P=p.pw, col=P.color, col2=P.color2, metal=P.metal;
   const spd = Math.hypot(p.vx,p.vy);
   const moving = spd>12;
@@ -3029,7 +3029,7 @@ function drawHero(p){
   if(P.id==='karma' && p.skillT>0) drawReaper(p, cx, cy);
   drawWeapon(p, cx, cy);
   drawHeroOverlay(p, cx, cy, rx, ry, t);
-  drawHeroOverheadBar(p, cx, cy);
+  if(!isMirror) drawHeroOverheadBar(p, cx, cy);
 }
 function drawKingHpBar(cx, topY, hp, hpMax, shield, trueShield, lv, isEnemy, isBoss, subBar){
   const hasSubBar = !!subBar;
@@ -5164,8 +5164,10 @@ function doAttack(p){
     mcEmpAttack(p, ang, dmg);
     return;
   }
-  if(A.mode==='melee'){
+    if(A.mode==='melee'){
     let meleeHits=0;
+    const jgEmpActive = P.id==='jing' && p.jgEmpAtk && (p.jgEmpT||0)>0;
+    const jgBodyHit = jgEmpActive ? new Set() : null;
     const range = heroRange(P), arc = A.arc;
     let smEmpUsed = false;
     const smEmpActive = P.id==='siming' && p.smEmpAtk && (p.smEmpT||0)>0;
@@ -5206,12 +5208,25 @@ function doAttack(p){
       if(P.id==='war') meleeHits++;
       if(P.id==='xingzun') xzAddMark(e, 1);
       if(P.id==='jing'){
-        jgMarkHit(p, e, false);
-        if(p.jgEmpAtk && (p.jgEmpT||0)>0 && !e.dead){
-          /* 开锋强化普攻：额外 2 次追击伤害 */
-          damageEnemy(e, dmg * 0.45, {big:true});
-          if(!e.dead) damageEnemy(e, dmg * 0.45, {big:true});
+        const m = p.jgMirror;
+        const mInRange = m && !e.dead && dist2(e.x, e.y-8, m.x, m.y-8) <= (range + (e.r||8))*(range + (e.r||8));
+        if(jgEmpActive){
+          /* 开锋强化普攻 3 连击：本体与镜像同时命中时交替挂印记，可连续触发 3 次铸镜爆炸 */
+          jgBodyHit.add(e);
+          const hitMuls = [1.0, 0.45, 0.45];
+          for(let h=0; h<3; h++){
+            if(e.dead) break;
+            if(h>0) damageEnemy(e, dmg * hitMuls[h], {big:true});
+            jgMarkHit(p, e, false);
+            if(mInRange && !e.dead){
+              damageEnemy(e, dmg * hitMuls[h] * 0.65, {big:false});
+              jgMarkHit(p, e, true);
+            }
+          }
           G.slashes.push({x:e.x, y:e.y-8, a:ea+.5, arc:1.5, r:e.r+16, t:0, dur:.18, color:'#e8f4ff'});
+          if(mInRange) burst(e.x, e.y-8, 6, '#b8d8ff', 110);
+        } else {
+          jgMarkHit(p, e, false);
         }
       }
       const hpx = (karmaLinked && !inMeleeHit) ? e.x : p.x + dx*0.72;
@@ -5312,8 +5327,8 @@ function doAttack(p){
     /* 怒刃：决胜之刃强化期间，普攻附加雷电（以自身为中心范围70，伤害+眩晕） */
     if(P.id==='blade' && (p.bladeLightning||0)>0) bladeLightningStrike(p, dmg);
     if(P.id==='jing'){
-      if(p.jgEmpAtk && (p.jgEmpT||0)>0){ p.jgEmpAtk = false; p.jgEmpT = 0; }
-      if(p.jgMirror) jgMirrorAttack(p, ang, dmg);
+      if(p.jgMirror) jgMirrorAttack(p, ang, dmg, jgBodyHit, jgEmpActive);
+      if(jgEmpActive){ p.jgEmpAtk = false; p.jgEmpT = 0; }
     }
     const SWORD_QI_ENABLED = false; /* 剑气系统已休眠 */
     if(SWORD_QI_ENABLED && A.blade){
@@ -6147,20 +6162,25 @@ function jgSpawnTempMirror(p, ang){
     ang, t: 0, dur: 2.0, temp: true, dash: null, atkCd: 0
   };
 }
-function jgMirrorAttack(p, ang, baseDmg){
+function jgMirrorAttack(p, ang, baseDmg, skipSet, empActive){
   const m = p.jgMirror;
   if(!m) return;
   const R = heroRange(p.pw);
   const dmg = baseDmg * 0.65;
+  const hitMuls = empActive ? [1.0, 0.45, 0.45] : [1.0];
   for(const e of G.enemies){
     if(e.dead || e.hp<=0) continue;
+    if(skipSet && skipSet.has(e)) continue;
     const dx = e.x - m.x, dy = (e.y-8) - (m.y-8), d = Math.hypot(dx, dy) || 1;
     if(d > R + (e.r||8)) continue;
-    damageEnemy(e, dmg, {big:false});
-    jgMarkHit(p, e, true);
+    for(const mul of hitMuls){
+      if(e.dead) break;
+      damageEnemy(e, dmg * mul, {big:false});
+      jgMarkHit(p, e, true);
+    }
     burst(e.x, e.y-8, 5, '#b8d8ff', 100);
   }
-  G.slashes.push({x:m.x, y:m.y-8, a:ang, arc:1.5, r:R*0.85, t:0, dur:.18, color:'#b8d8ff'});
+  G.slashes.push({x:m.x, y:m.y-8, a:m.ang!=null?m.ang:ang, arc:1.5, r:R*0.85, t:0, dur:.18, color:'#b8d8ff'});
 }
 function jgDashHitLine(p, x0, y0, x1, y1, dmg, isMirror){
   const ux = (x1 - x0), uy = (y1 - y0);
@@ -6237,7 +6257,7 @@ function tryJingS2(p){
   jgDoS2At(p, p.x, p.y, dmg, false);
   if(!p.jgMirror) jgSpawnTempMirror(p, ang);
   if(p.jgMirror){
-    p.jgMirror.ang = ang;
+    if(p.jgMirror.temp) p.jgMirror.ang = ang;
     jgDoS2At(p, p.jgMirror.x, p.jgMirror.y, dmg * 0.65, true);
   }
   flash('#b8d8ff', .10);
@@ -6449,22 +6469,18 @@ function drawJingFx(){
   }
   if(p.jgMirror){
     const m = p.jgMirror;
-    const al = clamp((m.dur - m.t) / 0.5, 0.35, 0.80);
     const ma = m.ang || 0;
-    const cx = m.x, cy = m.y - 8;
-    const k = G.ctx;
-    k.save();
-    k.globalAlpha = al;
-    pxell(cx, m.y + 1, 7, 3, '#1e2d54', 0.45);
-    pxell(cx, cy, 8.5, 8.5, '#0b0913', 0.85);
-    pxell(cx, cy, 7, 7, '#23325c', 0.92);
-    pxell(cx - 1, cy - 1.6, 6, 6, '#7fb8ff', 0.95);
-    pxell(cx - 2, cy - 2.6, 3.6, 3.6, '#e8f4ff', 0.95);
-    ring(cx, cy, 10, '#b8d8ff', 0.60, 1.0);
-    if(typeof drawWeapon === 'function'){
-      drawWeapon({ pw: p.pw, aimAng: ma, atkAng: ma, face: Math.cos(ma)<0?-1:1, swing: p.swing||0, arcGhost: 0 }, cx, cy);
-    }
-    k.restore();
+    const mirP = Object.assign({}, p, {
+      isMirror: true,
+      x: m.x, y: m.y,
+      aimAng: ma, atkAng: ma,
+      aimX: Math.cos(ma), aimY: Math.sin(ma),
+      face: Math.cos(ma) < 0 ? -1 : 1,
+      hurtFlash: 0, hitShake: 0, inv: 0,
+      trail: [], dashT: 0, skillT: 0,
+      mcEmp: 0, gyCharged: false, jgMirror: null
+    });
+    drawHero(mirP, true);
   }
   for(const e of G.enemies){
     if(e.dead || e.hp<=0) continue;
