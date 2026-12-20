@@ -6155,10 +6155,11 @@ function jgReflect(x, y, cx, cy, ux, uy){
 function jgSpawnTempMirror(p, ang){
   if(p.jgMirror) return;
   const nx = -Math.sin(ang), ny = Math.cos(ang);
-  p.jgTempAxis = { x: p.x + nx * 12, y: (p.y - 8) + ny * 12, ux: nx, uy: ny };
+  /* 镜像直接生成在释放技能的本体原点；对称轴穿过原点并沿前后方向（法向量为左右方向） */
+  p.jgTempAxis = { x: p.x, y: p.y - 8, ux: nx, uy: ny };
   p.jgMirror = {
-    x: clamp(p.x + nx * 24, 16, G.arena.w-16),
-    y: clamp(p.y + ny * 24, 20, G.arena.h-16),
+    x: clamp(p.x, 16, G.arena.w-16),
+    y: clamp(p.y, 20, G.arena.h-16),
     ang, t: 0, dur: 2.0, temp: true, dash: null, atkCd: 0
   };
 }
@@ -6250,9 +6251,10 @@ function jgDoS2At(p, x, y, dmg, isMirror){
   G.slashes.push({x, y:y-8, a:0, arc:TAU, r:R*0.65, t:0, dur:.18, color:'#ffffff'});
 }
 function tryJingS2(p){
-  /* 裂空（3s）：周围横扫 + 1s 50% 衰减加速 + 命中回血（第2目标起衰减至25%）；拖动方向控制镜像生成朝向 */
+  /* 裂空（3s）：周围横扫 + 1s 50% 衰减加速 + 命中回血（第2目标起衰减至25%）；开启 0.6s 24瞬步窗口 */
   const ang = getIndicatorCastAng(p);
   p.jgHasteT = 1.0;
+  p.jgS2CastT = 0.6;
   const dmg = 175 * HERO_BALANCE.damageMul;
   jgDoS2At(p, p.x, p.y, dmg, false);
   if(!p.jgMirror) jgSpawnTempMirror(p, ang);
@@ -6263,7 +6265,8 @@ function tryJingS2(p){
   flash('#b8d8ff', .10);
 }
 function tryJingSwap(p){
-  /* 移形换位：消耗 1 次移形充能（上限 4 次，10s 回复 1 次）；换位期间霸体并减伤 30%（1.5s 禁用，造成伤害立刻解锁） */
+  /* 移形换位：消耗 1 次移形充能（上限 4 次，10s 回复 1 次）；换位期间霸体并减伤 30%（1.5s 禁用，造成伤害立刻解锁）。
+     裂空后 0.6s 内按移形触发「24 瞬步」：重叠时瞬间前闪 72px 并留下镜像，分离时零延迟瞬换 */
   if(!p.jgMirror) return false;
   if(!isNoCd() && ((p.jgSwapCd||0) > 0 || (p.jg4Charges||0) <= 0)) return false;
   if(!isNoCd()){
@@ -6275,9 +6278,47 @@ function tryJingSwap(p){
   p.slowT = 0;
   triggerZongshi(p);
   const px = p.x, py = p.y, mx = p.jgMirror.x, my = p.jgMirror.y;
+  const sep = Math.hypot(mx - px, my - py);
+  const is24 = (p.jgS2CastT||0) > 0;
+  p.jgS2CastT = 0;
+  if(is24 && sep < 20){
+    const ang = getIndicatorCastAng(p);
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const tx = clamp(px + ux * 72, 16, G.arena.w-16), ty = clamp(py + uy * 72, 20, G.arena.h-16);
+    if(p.jgMirror.temp){
+      p.jgTempAxis = { x: (px + tx) * 0.5, y: (py + ty) * 0.5 - 8, ux, uy };
+    }
+    p.x = tx; p.y = ty;
+    p.jgDash = null; p.jgMirror.dash = null;
+    if(p.trail){
+      for(let i=0;i<4;i++){
+        const f = i/3;
+        p.trail.push({x:lerp(px,tx,f), y:lerp(py,ty,f)-8, rx:7, ry:6, rot:ang, t:0, life:.22});
+      }
+    }
+    G.slashes.push({x:px, y:py-8, a:0, arc:TAU, r:26, t:0, dur:.18, color:'#7fb8ff'});
+    G.slashes.push({x:tx, y:ty-8, a:0, arc:TAU, r:28, t:0, dur:.20, color:'#e8f4ff'});
+    burst(px, py-8, 8, '#7fb8ff', 130);
+    burst(tx, ty-8, 12, '#e8f4ff', 150);
+    return true;
+  }
   const mc = jgClampInDomain(px, py, p.jgDomain); /* 镜像换位后也不得超出大招领域圈 */
-  p.jgDash = { x0:px, y0:py, x1:mx, y1:my, t:0, dur:0.12, isSwap:true };
-  p.jgMirror.dash = { x0:mx, y0:my, x1:mc.x, y1:mc.y, t:0, dur:0.12 };
+  if(is24){
+    /* 24 瞬步：零延迟瞬间互换位置 */
+    p.x = mx; p.y = my;
+    p.jgMirror.x = mc.x; p.jgMirror.y = mc.y;
+    p.jgDash = null; p.jgMirror.dash = null;
+    if(p.trail){
+      const ang = Math.atan2(my - py, mx - px);
+      for(let i=0;i<4;i++){
+        const f = i/3;
+        p.trail.push({x:lerp(px,mx,f), y:lerp(py,my,f)-8, rx:7, ry:6, rot:ang, t:0, life:.22});
+      }
+    }
+  } else {
+    p.jgDash = { x0:px, y0:py, x1:mx, y1:my, t:0, dur:0.12, isSwap:true };
+    p.jgMirror.dash = { x0:mx, y0:my, x1:mc.x, y1:mc.y, t:0, dur:0.12 };
+  }
   G.slashes.push({x:px, y:py-8, a:0, arc:TAU, r:30, t:0, dur:.20, color:'#e8f4ff'});
   G.slashes.push({x:mx, y:my-8, a:0, arc:TAU, r:30, t:0, dur:.20, color:'#7fb8ff'});
   burst(px, py-8, 10, '#e8f4ff', 140);
@@ -6325,12 +6366,13 @@ function tryJingS3(p){
       burst(e.x, e.y-8, 10, '#e8f4ff', 150);
     }
   }
-  p.jgDash = { x0:p.x, y0:p.y, x1:clamp(cx + ux*52, 16, G.arena.w-16), y1:clamp(cy + 8 + uy*52, 20, G.arena.h-16), t:0, dur:0.16 };
+  /* 大招释放后本体精确落于镜像空间正中心（0 偏移） */
+  p.jgDash = { x0:p.x, y0:p.y, x1:cx, y1:cy + 8, t:0, dur:0.16 };
   p.jgDomain = { x:cx, y:cy, r:R, ux, uy, t:0, dur:10.0 };
   p.jgSwapCd = 0;
-  const mcInit = jgClampInDomain(cx - ux*52, cy + 8 - uy*52, p.jgDomain);
+  p.jgS2CastT = 0;
   p.jgMirror = {
-    x: mcInit.x, y: mcInit.y,
+    x: cx, y: cy + 8,
     ang: ang + Math.PI, t:0, dur:10.0, temp:false, dash:null, atkCd:0
   };
   p.jgShards = [];
@@ -6377,6 +6419,7 @@ function updateJing(p, dt){
   if(p.jgMirHitT>0) p.jgMirHitT = Math.max(0, p.jgMirHitT - dt);
   if(p.jgPairGainCd>0) p.jgPairGainCd = Math.max(0, p.jgPairGainCd - dt);
   if(p.jgHasteT>0) p.jgHasteT = Math.max(0, p.jgHasteT - dt);
+  if(p.jgS2CastT>0) p.jgS2CastT = Math.max(0, p.jgS2CastT - dt);
   if(p.jgShardCd>0) p.jgShardCd = Math.max(0, p.jgShardCd - dt);
   if(p.jgEmpT>0){
     p.jgEmpT = Math.max(0, p.jgEmpT - dt);
