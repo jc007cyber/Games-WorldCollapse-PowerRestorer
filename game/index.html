@@ -6132,15 +6132,20 @@ function jgClampInDomain(x, y, d){
   }
   return { x: clamp(x, 16, G.arena.w-16), y: clamp(y, 20, G.arena.h-16) };
 }
+function jgReflect(x, y, cx, cy, ux, uy){
+  const rx = x - cx, ry = (y - 8) - cy;
+  const dot = rx * ux + ry * uy;
+  return { x: cx + (rx - 2 * dot * ux), y: cy + 8 + (ry - 2 * dot * uy) };
+}
 function jgSpawnTempMirror(p, ang){
   if(p.jgMirror) return;
   const nx = -Math.sin(ang), ny = Math.cos(ang);
+  p.jgTempAxis = { x: p.x + nx * 12, y: (p.y - 8) + ny * 12, ux: nx, uy: ny };
   p.jgMirror = {
     x: clamp(p.x + nx * 24, 16, G.arena.w-16),
     y: clamp(p.y + ny * 24, 20, G.arena.h-16),
     ang, t: 0, dur: 2.0, temp: true, dash: null, atkCd: 0
   };
-  p._jgLastX = p.x; p._jgLastY = p.y;
 }
 function jgMirrorAttack(p, ang, baseDmg){
   const m = p.jgMirror;
@@ -6188,10 +6193,18 @@ function tryJingS1(p){
   if(p.jgMirror){
     const m = p.jgMirror;
     const mx0 = m.x, my0 = m.y - 8;
-    const rawMx1 = mx0 + ux*92, rawMy1 = my0 + 8 + uy*92;
+    const axis = (p.jgDomain && !m.temp) ? p.jgDomain : p.jgTempAxis;
+    let rawMx1 = mx0 + ux*92, rawMy1 = my0 + 8 + uy*92;
+    let mAng = ang;
+    if(axis){
+      const ref = jgReflect(x1, y1 + 8, axis.x, axis.y, axis.ux, axis.uy);
+      rawMx1 = ref.x; rawMy1 = ref.y;
+      const md = ux * axis.ux + uy * axis.uy;
+      mAng = Math.atan2(uy - 2 * md * axis.uy, ux - 2 * md * axis.ux);
+    }
     const mc = jgClampInDomain(rawMx1, rawMy1, p.jgDomain);
     m.dash = { x0:m.x, y0:m.y, x1:mc.x, y1:mc.y, t:0, dur:0.14 };
-    m.ang = ang;
+    m.ang = mAng;
     jgDashHitLine(p, mx0, my0, mc.x, mc.y - 8, dmg * 0.65, true);
   }
   flash('#b8d8ff', .12);
@@ -6300,7 +6313,6 @@ function tryJingS3(p){
     x: mcInit.x, y: mcInit.y,
     ang: ang + Math.PI, t:0, dur:10.0, temp:false, dash:null, atkCd:0
   };
-  p._jgLastX = p.x; p._jgLastY = p.y;
   p.jgShards = [];
   for(let i=0;i<8;i++){
     const a = i * (TAU / 8);
@@ -6366,28 +6378,21 @@ function updateJing(p, dt){
       const mc = jgClampInDomain(lerp(m.dash.x0, m.dash.x1, f), lerp(m.dash.y0, m.dash.y1, f), p.jgDomain);
       m.x = mc.x; m.y = mc.y;
       if(f >= 1) m.dash = null;
-    } else if(p.jgDomain && !m.temp){
-      /* 大招领域镜像：沿垂直于施法轴线的镜面与本体实时对称移动，并强制锁在领域圈内 */
-      const d = p.jgDomain;
-      const ux = d.ux != null ? d.ux : 1, uy = d.uy != null ? d.uy : 0;
-      const rx = p.x - d.x, ry = (p.y - 8) - d.y;
-      const dot = rx * ux + ry * uy;
-      const mc = jgClampInDomain(d.x + (rx - 2 * dot * ux), d.y + 8 + (ry - 2 * dot * uy), d);
-      m.x = mc.x; m.y = mc.y;
-      const mx = Math.cos(p.aimAng||0), my = Math.sin(p.aimAng||0);
-      const md = mx * ux + my * uy;
-      m.ang = Math.atan2(my - 2 * md * uy, mx - 2 * md * ux);
-    } else if(m.temp){
-      /* 1/2 技能临时镜像：跟随本体移动增量同步移动 */
-      const dx = p._jgLastX != null ? (p.x - p._jgLastX) : 0;
-      const dy = p._jgLastY != null ? (p.y - p._jgLastY) : 0;
-      m.x = clamp(m.x + dx, 16, G.arena.w-16);
-      m.y = clamp(m.y + dy, 20, G.arena.h-16);
-      m.ang = p.aimAng || m.ang;
+    } else {
+      /* 临时镜像与大招镜像统一走同一套镜面反射逻辑（区别仅在于大招镜像受领域圆限位） */
+      const axis = (p.jgDomain && !m.temp) ? p.jgDomain : p.jgTempAxis;
+      if(axis){
+        const ux = axis.ux != null ? axis.ux : 1, uy = axis.uy != null ? axis.uy : 0;
+        const ref = jgReflect(p.x, p.y, axis.x, axis.y, ux, uy);
+        const mc = jgClampInDomain(ref.x, ref.y, (p.jgDomain && !m.temp) ? p.jgDomain : null);
+        m.x = mc.x; m.y = mc.y;
+        const fx = Math.cos(p.aimAng||0), fy = Math.sin(p.aimAng||0);
+        const fd = fx * ux + fy * uy;
+        m.ang = Math.atan2(fy - 2 * fd * uy, fx - 2 * fd * ux);
+      }
     }
-    if(m.t >= m.dur) p.jgMirror = null;
+    if(m.t >= m.dur){ p.jgMirror = null; if(!p.jgDomain) p.jgTempAxis = null; }
   }
-  p._jgLastX = p.x; p._jgLastY = p.y;
   if(p.jgDomain){
     const d = p.jgDomain;
     d.t += dt;
@@ -6444,13 +6449,22 @@ function drawJingFx(){
   }
   if(p.jgMirror){
     const m = p.jgMirror;
-    const al = m.temp ? clamp((m.dur - m.t) / 0.5, 0.25, 0.78) : 0.82;
+    const al = clamp((m.dur - m.t) / 0.5, 0.35, 0.80);
     const ma = m.ang || 0;
-    pxell(m.x, m.y - 3, 7, 3, '#1e2d54', 0.45*al);
-    pxell(m.x, m.y - 8, 6, 7, '#7fb8ff', 0.65*al);
-    pxell(m.x, m.y - 10, 4, 4, '#e8f4ff', 0.82*al);
-    line(m.x + Math.cos(ma)*4, m.y - 8 + Math.sin(ma)*4, m.x + Math.cos(ma)*11, m.y - 8 + Math.sin(ma)*11, '#e8f4ff', 0.9*al, 1.8);
-    ring(m.x, m.y - 8, 12, '#b8d8ff', 0.65*al, 1.1);
+    const cx = m.x, cy = m.y - 8;
+    const k = G.ctx;
+    k.save();
+    k.globalAlpha = al;
+    pxell(cx, m.y + 1, 7, 3, '#1e2d54', 0.45);
+    pxell(cx, cy, 8.5, 8.5, '#0b0913', 0.85);
+    pxell(cx, cy, 7, 7, '#23325c', 0.92);
+    pxell(cx - 1, cy - 1.6, 6, 6, '#7fb8ff', 0.95);
+    pxell(cx - 2, cy - 2.6, 3.6, 3.6, '#e8f4ff', 0.95);
+    ring(cx, cy, 10, '#b8d8ff', 0.60, 1.0);
+    if(typeof drawWeapon === 'function'){
+      drawWeapon({ pw: p.pw, aimAng: ma, atkAng: ma, face: Math.cos(ma)<0?-1:1, swing: p.swing||0, arcGhost: 0 }, cx, cy);
+    }
+    k.restore();
   }
   for(const e of G.enemies){
     if(e.dead || e.hp<=0) continue;
