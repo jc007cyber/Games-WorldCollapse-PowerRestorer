@@ -804,8 +804,8 @@ const POWERS = [
       desc:'横扫周围敌人造成伤害并获得 1s 衰减移速（50%），每命中 1 名敌人回复生命（第 1 目标 16% 最大生命，后续衰减至 25%）；无镜像时生成持续 2s 的镜像同步释放。' },
     skill3:{ name:'见影', duration:10, cooldown:30,
       desc:'初始 1 次充能（上限 4 次，无充能时 30s 回复 1 次）：向前飞出并将路径敌人拉至中心定身 1s，展开持续 10s 的镜像空间与 8 枚镜片碎片并生成常驻镜像（本体离开圈外则领域与镜像立刻销毁）。持续期间 3 技能也变为【换位】；本体与镜像同时攻击到敌人立刻获得 1 次充能。' },
-    skill4:{ name:'移形', duration:0, cooldown:1.5,
-      desc:'每 10s 储存 1 次（上限 4 次；大招期间造成伤害立刻获得 1 次充能）：与镜像互换位置，换位期间霸体并减伤 30%（1.5s 禁用，造成伤害立刻解锁）。3 技能【见影】持续期间按 3 或 4 技能均可换位。' },
+    skill4:{ name:'移形', duration:0, cooldown:0,
+      desc:'每 10s 储存 1 次（上限 4 次；大招期间造成伤害立刻获得 1 次充能）：无冷却与镜像互换位置，换位期间霸体并减伤 30%。3 技能【见影】持续期间按 3 或 4 技能均可换位。' },
     brief:'刺客 · 四技能 · 镜像换位' }
 ];
 const isThreeSkillHero = id => id==='blade' || id==='df' || id==='siming' || id==='xingzun' || id==='time' || id==='guanyu' || id==='machao' || id==='jing';
@@ -2059,14 +2059,14 @@ function isSkillSlotReady(p, slot){
   if(slot==='s3'){
     if(isThreeSkillHero(id)){
       if(id==='machao') return noCd || (p.mcCharges||0)>0;
-      if(id==='jing') return p.jgDomain ? (noCd || (p.jgSwapCd||0)<=0) : (noCd || (p.jgCharges||0)>0);
+      if(id==='jing') return p.jgDomain ? (noCd || (p.jg4Charges||0)>0) : (noCd || (p.jgCharges||0)>0);
       const s3cd = id==='df' ? (p.df3Cd||0) : id==='siming' ? (p.sm3Cd||0) : id==='xingzun' ? (p.xz3Cd||0) : id==='time' ? (p.time3Cd||0) : id==='guanyu' ? (p.gy3Cd||0) : (p.blade3Cd||0);
       return noCd || s3cd<=0 || dfGlow;
     }
     return noCd || (p.ult||0)>=100;
   }
   if(slot==='s4'){
-    if(id==='jing') return !!p.jgMirror && (noCd || ((p.jg4Charges||0)>0 && (p.jgSwapCd||0)<=0));
+    if(id==='jing') return !!p.jgMirror && (noCd || (p.jg4Charges||0)>0);
     return false;
   }
   return false;
@@ -6265,15 +6265,15 @@ function tryJingS2(p){
   flash('#b8d8ff', .10);
 }
 function tryJingSwap(p){
-  /* 移形换位：消耗 1 次移形充能（上限 4 次，10s 回复 1 次）；换位期间霸体并减伤 30%（1.5s 禁用，造成伤害立刻解锁）。
+  /* 移形换位：无冷却，消耗 1 次移形充能（上限 4 次，10s 回复 1 次）；换位期间霸体并减伤 30%。
      裂空后 0.6s 内按移形触发「24 瞬步」：重叠时瞬间前闪 72px 并留下镜像，分离时零延迟瞬换 */
   if(!p.jgMirror) return false;
-  if(!isNoCd() && ((p.jgSwapCd||0) > 0 || (p.jg4Charges||0) <= 0)) return false;
+  if(!isNoCd() && (p.jg4Charges||0) <= 0) return false;
   if(!isNoCd()){
     p.jg4Charges = Math.max(0, (p.jg4Charges||0) - 1);
     if((p.jg4Cd||0) <= 0) p.jg4Cd = JG_S4_CD * (p.equipFx ? p.equipFx.cdMul : 1);
   }
-  p.jgSwapCd = 1.5;
+  p.jgSwapCd = 0;
   p.jgSwapBuffT = 0.25; /* 换位期间霸体 + 减伤 30% */
   p.slowT = 0;
   triggerZongshi(p);
@@ -9490,7 +9490,7 @@ function updateHud(){
 
   let ulShow=false, ulTxt='';
   if(isThreeSkillHero(p.pw.id)){
-    const s3cd = p.pw.id==='machao' ? ((p.mcCharges||0)>0 ? 0 : (p.mcChargeT||0)) : p.pw.id==='jing' ? (p.jgDomain ? (p.jgSwapCd||0) : ((p.jgCharges||0)>0 ? 0 : (p.jg3Cd||0))) : p.pw.id==='df' ? (p.df3Cd||0) : p.pw.id==='siming' ? (p.sm3Cd||0) : p.pw.id==='xingzun' ? (p.xz3Cd||0) : p.pw.id==='time' ? (p.time3Cd||0) : p.pw.id==='guanyu' ? (p.gy3Cd||0) : (p.blade3Cd||0);
+    const s3cd = p.pw.id==='machao' ? ((p.mcCharges||0)>0 ? 0 : (p.mcChargeT||0)) : p.pw.id==='jing' ? (p.jgDomain ? ((p.jg4Charges||0)>0 ? 0 : (p.jg4Cd||0)) : ((p.jgCharges||0)>0 ? 0 : (p.jg3Cd||0))) : p.pw.id==='df' ? (p.df3Cd||0) : p.pw.id==='siming' ? (p.sm3Cd||0) : p.pw.id==='xingzun' ? (p.xz3Cd||0) : p.pw.id==='time' ? (p.time3Cd||0) : p.pw.id==='guanyu' ? (p.gy3Cd||0) : (p.blade3Cd||0);
     if(!noCd && s3cd>0){ ulShow=true; ulTxt = s3cd<1 ? `${s3cd.toFixed(2)}` : `${Math.ceil(s3cd)}`; }
     if(p.pw.id==='jing' && D.ultN){
       const jgUn = p.jgDomain ? '换位' : p.pw.skill3.name;
@@ -9528,15 +9528,14 @@ function updateHud(){
   }
   if(D.s4Btn && isFourSkillHero(p.pw.id)){
     const hasMir = !!p.jgMirror;
-    const swCd = p.jgSwapCd||0;
     const chg4 = Math.max(0, p.jg4Charges||0);
     const chg4Full = chg4 >= JG_MAX_CHARGES;
-    const s4Show = !hasMir || (!noCd && (chg4<=0 || swCd>0));
-    const s4Wait = !noCd && chg4<=0 ? (p.jg4Cd||0) : swCd;
-    const s4Txt = !hasMir ? '无影' : (s4Wait<1 ? s4Wait.toFixed(2) : `${Math.ceil(s4Wait)}`);
+    const s4Show = !noCd && chg4<=0;
+    const s4Wait = p.jg4Cd||0;
+    const s4Txt = s4Wait<1 ? s4Wait.toFixed(2) : `${Math.ceil(s4Wait)}`;
     if(S.s4Show!==s4Show){ D.s4.classList.toggle('hidden', !s4Show); S.s4Show=s4Show; }
     if(s4Show && S.s4Txt!==s4Txt){ D.s4.textContent=s4Txt; S.s4Txt=s4Txt; }
-    const s4Ready = hasMir && (noCd || (chg4>0 && swCd<=0));
+    const s4Ready = hasMir && (noCd || chg4>0);
     if(S.s4Ready!==s4Ready){ D.s4Btn.classList.toggle('ready', s4Ready); D.s4Btn.classList.toggle('df-glow', s4Ready); S.s4Ready=s4Ready; }
     if(D.s4Chg){
       if(S.jg4Chg!==chg4){ D.s4Chg.classList.remove('hidden'); D.s4Chg.textContent = String(chg4); S.jg4Chg = chg4; }
