@@ -805,7 +805,7 @@ const POWERS = [
     skill3:{ name:'见影', duration:10, cooldown:15,
       desc:'向前飞出并将路径敌人拉至中心定身 1s，本体精确落于中心并展开持续 10s 的镜像空间与 8 枚镜片碎片（本体离开圈外则领域与镜像立刻销毁）。持续期间 3 技能也变为【换位】；本体与镜像同时命中目标立刻为 4 技能【移形】充能 1 次。' },
     skill4:{ name:'移形', duration:0, cooldown:0,
-      desc:'每 10s 储存 1 次（上限 4 次；大招期间本体与镜像同时命中目标立刻充能 1 次）：无冷却与镜像互换位置，换位期间霸体并减伤 30%。裂空后 1s 内往反方向走一小步即可无冷却无消耗触发【24 瞬步】。' },
+      desc:'每 10s 储存 1 次（上限 4 次；大招期间本体与镜像同时命中目标立刻充能 1 次）：无冷却与镜像互换位置，换位期间霸体并减伤 30%。有裂空镜像时往反方向走一小步即可无冷却无消耗触发【24 瞬步】。' },
     brief:'刺客 · 四技能 · 镜像换位' }
 ];
 const isThreeSkillHero = id => id==='blade' || id==='df' || id==='siming' || id==='xingzun' || id==='time' || id==='guanyu' || id==='machao' || id==='jing';
@@ -4528,7 +4528,7 @@ function makePlayer(pwId){
     xz3Cd:0, xzFx:[], time3Cd:0, timeHasteT:0, timeShieldAmt:0, timeShieldT:0, timeDial:null,
     gyCharge:0, gyCharged:false, gy3Cd:0, gyUltT:0, gyPurifyT:0, gyDash:null,
     mcCharges:4, mcChargeT:0, mcUltT:0, mcEmp:0, mcEmpT:0, mcEmpQueue:[], mcUltEmp:false, mcHasteT:0, mcHasteN:0, mcSkillHasteT:0, mcSkillHasteN:0, mcSpears:[], mcFlying:[], mcDash:null, mcThrustT:0, mcThrustAng:0, mcThrustFx:null,
-    jgPassCd:0, jgEmpAtk:false, jgEmpT:0, jgCombo:null, jgHasteT:0, jg3Cd:0, jg4Charges:4, jg4Cd:0, jgSwapBuffT:0, jgS2CastT:0, jgBodyHitT:0, jgMirHitT:0, jgPairGainCd:0, jgSwapCd:0, jgDash:null, jgMirror:null, jgDomain:null, jgShards:[], jgShardCd:0,
+    jgPassCd:0, jgEmpAtk:false, jgEmpT:0, jgCombo:null, jgHasteT:0, jg3Cd:0, jg4Charges:4, jg4Cd:0, jgSwapBuffT:0, jgS2CastPos:null, jgS2AxisLocked:false, jgBodyHitT:0, jgMirHitT:0, jgPairGainCd:0, jgSwapCd:0, jgDash:null, jgMirror:null, jgDomain:null, jgShards:[], jgShardCd:0,
     sprintCd:0, sprintT:0,
     lv:1, xp:0, xpNext:115, jungleStacks:0,
     equipFx:computeEquipFx(), zongshiT:0, zongshiCd:0, mingdaoCd:0, echoCd:0, maskCd:0, frozenCd:0, bloodRevT:0, bloodRevCd:0, skyActiveT:0, skyCd:0, atkHealCd:0, ltHitCnt:0, revivesLeft:2 };
@@ -6247,10 +6247,9 @@ function jgDoS2At(p, x, y, dmg, isMirror){
   G.slashes.push({x, y:y-8, a:0, arc:TAU, r:R*0.65, t:0, dur:.18, color:'#ffffff'});
 }
 function tryJingS2(p){
-  /* 裂空（3s）：周围横扫 + 1s 50% 衰减加速 + 命中回血（第2目标起衰减至25%）；开启 1s 24瞬步窗口 */
+  /* 裂空（3s）：周围横扫 + 1s 50% 衰减加速 + 命中回血（第2目标起衰减至25%）；有镜像期间均可触发 24 瞬步（无 1s 限制） */
   const ang = getIndicatorCastAng(p);
   p.jgHasteT = 1.0;
-  p.jgS2CastT = 1.0;
   p.jgS2CastPos = { x: p.x, y: p.y, ang };
   p.jgS2AxisLocked = false;
   const dmg = 175 * HERO_BALANCE.damageMul;
@@ -6264,19 +6263,19 @@ function tryJingS2(p){
 }
 function tryJingSwap(p){
   /* 移形换位：无冷却，消耗 1 次移形充能（上限 4 次，10s 回复 1 次）；换位期间霸体并减伤 30%。
-     裂空后 1s 内往反方向走一小步即可无消耗零 CD 触发「24 瞬步」（原地未拉开距离时不瞬步） */
+     有裂空镜像时往反方向走一小步即可无消耗零 CD 触发「24 瞬步」（原地未拉开距离时不瞬步） */
   if(!p.jgMirror) return false;
   const px = p.x, py = p.y, mx = p.jgMirror.x, my = p.jgMirror.y;
   const sep = Math.hypot(mx - px, my - py);
-  const is24 = (p.jgS2CastT||0) > 0;
+  const is24 = !!(p.jgMirror.temp && p.jgS2CastPos);
   if(is24 && sep < 4) return false; /* 必须先往反方向走一小步拉开距离，禁止原地瞬步 */
   if(!is24 && !isNoCd() && (p.jg4Charges||0) <= 0) return false;
   if(!is24 && !isNoCd()){
     p.jg4Charges = Math.max(0, (p.jg4Charges||0) - 1);
     if((p.jg4Cd||0) <= 0) p.jg4Cd = JG_S4_CD * (p.equipFx ? p.equipFx.cdMul : 1);
   }
-  p.jgS2CastT = 0;
   p.jgS2CastPos = null;
+  p.jgS2AxisLocked = false;
   p.jgSwapCd = 0;
   p.jgSwapBuffT = 0.25; /* 换位期间霸体 + 减伤 30% */
   p.slowT = 0;
@@ -6310,7 +6309,7 @@ function tryJingS4(p){
   tryJingSwap(p);
 }
 function tryJingS3(p){
-  /* 见影（30s·10s）：持续期间 3 技能也是换位；平时飞出拉至中心定身1s，本体落于正中心并展开镜像空间+8枚镜片 */
+  /* 见影（15s·10s）：持续期间 3 技能也是换位；平时飞出拉至中心定身1s，本体落于正中心并展开镜像空间+8枚镜片 */
   if(p.jgDomain && p.jgMirror){
     tryJingSwap(p);
     return;
@@ -6344,7 +6343,8 @@ function tryJingS3(p){
   p.jgDash = { x0:p.x, y0:p.y, x1:cx, y1:cy + 8, t:0, dur:0.16 };
   p.jgDomain = { x:cx, y:cy, r:R, ux, uy, t:0, dur:10.0 };
   p.jgSwapCd = 0;
-  p.jgS2CastT = 0;
+  p.jgS2CastPos = null;
+  p.jgS2AxisLocked = false;
   p.jgMirror = {
     x: cx, y: cy + 8,
     ang: ang + Math.PI, t:0, dur:10.0, temp:false, dash:null, atkCd:0
@@ -6410,17 +6410,13 @@ function updateJing(p, dt){
   if(p.jgMirHitT>0) p.jgMirHitT = Math.max(0, p.jgMirHitT - dt);
   if(p.jgPairGainCd>0) p.jgPairGainCd = Math.max(0, p.jgPairGainCd - dt);
   if(p.jgHasteT>0) p.jgHasteT = Math.max(0, p.jgHasteT - dt);
-  if(p.jgS2CastT>0){
-    p.jgS2CastT = Math.max(0, p.jgS2CastT - dt);
-    if(p.jgS2CastT<=0) p.jgS2CastPos = null;
-    else if(p.jgMirror && p.jgMirror.temp && p.jgS2CastPos && !p.jgS2AxisLocked){
-      /* 裂空后往反方向走一小步：动态锁定对称轴垂直于迈步方向，立刻将镜像分到对面以触发 24 瞬步 */
-      const dxS = p.x - p.jgS2CastPos.x, dyS = p.y - p.jgS2CastPos.y;
-      const ds = Math.hypot(dxS, dyS);
-      if(ds >= 2){
-        p.jgTempAxis = { x: p.jgS2CastPos.x, y: p.jgS2CastPos.y - 8, ux: dxS/ds, uy: dyS/ds };
-        p.jgS2AxisLocked = true;
-      }
+  if(p.jgMirror && p.jgMirror.temp && p.jgS2CastPos && !p.jgS2AxisLocked){
+    /* 有裂空镜像期间（无 1s 限制）：往反方向走一小步动态锁定对称轴，立刻将镜像分到对面以触发 24 瞬步 */
+    const dxS = p.x - p.jgS2CastPos.x, dyS = p.y - p.jgS2CastPos.y;
+    const ds = Math.hypot(dxS, dyS);
+    if(ds >= 2){
+      p.jgTempAxis = { x: p.jgS2CastPos.x, y: p.jgS2CastPos.y - 8, ux: dxS/ds, uy: dyS/ds };
+      p.jgS2AxisLocked = true;
     }
   }
   if(p.jgShardCd>0) p.jgShardCd = Math.max(0, p.jgShardCd - dt);
@@ -6457,7 +6453,7 @@ function updateJing(p, dt){
         m.ang = Math.atan2(fy - 2 * fd * uy, fx - 2 * fd * ux);
       }
     }
-    if(m.t >= m.dur){ p.jgMirror = null; if(!p.jgDomain) p.jgTempAxis = null; }
+    if(m.t >= m.dur){ p.jgMirror = null; p.jgS2CastPos = null; p.jgS2AxisLocked = false; if(!p.jgDomain) p.jgTempAxis = null; }
   }
   if(p.jgDomain){
     const d = p.jgDomain;
