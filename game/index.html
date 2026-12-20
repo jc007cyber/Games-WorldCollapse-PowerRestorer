@@ -803,7 +803,7 @@ const POWERS = [
     skill2:{ name:'裂空', duration:0, cooldown:3,
       desc:'横扫周围敌人造成伤害并获得 1s 衰减移速（50%），每命中 1 名敌人回复生命（第 1 目标 16% 最大生命，后续衰减至 25%）；无镜像时生成持续 2s 的镜像同步释放。' },
     skill3:{ name:'见影', duration:10, cooldown:30,
-      desc:'初始 1 次充能（上限 4 次，无充能时 30s 回复 1 次）：向前飞出并将路径敌人拉至中心定身 1s，展开持续 10s 的镜像空间与 8 枚镜片碎片并生成常驻镜像。持续期间 3 技能也变为【换位】；本体与镜像同时攻击到敌人立刻获得 1 次充能。' },
+      desc:'初始 1 次充能（上限 4 次，无充能时 30s 回复 1 次）：向前飞出并将路径敌人拉至中心定身 1s，展开持续 10s 的镜像空间与 8 枚镜片碎片并生成常驻镜像（本体离开圈外则领域与镜像立刻销毁）。持续期间 3 技能也变为【换位】；本体与镜像同时攻击到敌人立刻获得 1 次充能。' },
     skill4:{ name:'移形', duration:0, cooldown:1.5,
       desc:'每 10s 储存 1 次（上限 4 次；大招期间造成伤害立刻获得 1 次充能）：与镜像互换位置，换位期间霸体并减伤 30%（1.5s 禁用，造成伤害立刻解锁）。3 技能【见影】持续期间按 3 或 4 技能均可换位。' },
     brief:'刺客 · 四技能 · 镜像换位' }
@@ -6442,7 +6442,9 @@ function updateJing(p, dt){
         sh.y = d.y + Math.sin(sh.a + d.t*0.6) * d.r;
       }
     }
-    if(d.t >= d.dur){
+    const bodyLeft = !p.jgDash && dist2(p.x, p.y - 8, d.x, d.y) > d.r * d.r;
+    if(d.t >= d.dur || bodyLeft){
+      if(bodyLeft) burst(d.x, d.y, 16, '#b8d8ff', 150);
       p.jgDomain = null; p.jgShards = [];
       if(p.jgMirror && !p.jgMirror.temp) p.jgMirror = null;
     }
