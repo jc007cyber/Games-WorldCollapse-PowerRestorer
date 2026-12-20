@@ -869,8 +869,8 @@ const EQUIP_ITEMS = [
     stats:{ ap:.20, hp:70, cdr:.12, magicPen:.28, mask:true },
     statTxt:'法术伤害+20% · 生命+70 · 冷却+12% · 法穿+28%', passive:'折磨：法术命中在 3 秒内造成 4 次目标当前生命 3% 法术伤害（冷却 2s）' },
   { id:'vamp_book', name:'噬神之书', icon:'📕', cat:'ap', cost:560,
-    stats:{ ap:.22, hp:85, cdr:.10, spellVamp:.24 },
-    statTxt:'法术伤害+22% · 生命+85 · 冷却+10% · 法术吸血+24%', passive:'嗜血：仅提升法术伤害，且仅法术伤害享受法术吸血' },
+    stats:{ ap:.22, hp:85, spellVamp:.24, vampCdr:true },
+    statTxt:'法术伤害+22% · 生命+85 · 法术吸血+24%', passive:'法术转化：每 2% 法术吸血获得 1% 冷却缩减；仅提升法术伤害，且仅法术伤害享受法术吸血' },
   { id:'hat', name:'博学者之怒', icon:'🎩', cat:'ap', cost:740,
     stats:{ ap:.20, hat:true },
     statTxt:'法术伤害+20% · 毁灭×1.30', passive:'毁灭：总法术伤害额外提升 30%（乘算放大，不加物理伤害）' },
@@ -924,7 +924,7 @@ function getEquipped(){
 function computeEquipFx(){
   const list = getEquipped();
   const fx = { hp:0, physMul:1, magicMul:1, atkSpd:0, cdr:0, spd:0, physPen:0, magicPen:0, crit:0, critDmg:0, lifesteal:0, spellVamp:0, dr:0,
-    tenacity:0, atkHeal:0, healBonus:0, killGold:0, jungleDmg:false, jungleHp:false, axeSlow:false, lightning:false, mosh:false, zongshi:false, pojun:false, bloodRevive:false, echo:false, mask:false, hat:false, frozen:false, phoenix:false, sky:false, mingdao:false, revive:false };
+    tenacity:0, atkHeal:0, healBonus:0, killGold:0, jungleDmg:false, jungleHp:false, axeSlow:false, lightning:false, mosh:false, zongshi:false, pojun:false, bloodRevive:false, echo:false, mask:false, vampCdr:false, hat:false, frozen:false, phoenix:false, sky:false, mingdao:false, revive:false };
   const seenUnique = new Set();
   for(const id of list){
     const it = EQUIP_MAP[id]; if(!it) continue;
@@ -958,6 +958,7 @@ function computeEquipFx(){
       if(s.bloodRevive) fx.bloodRevive = true;
       if(s.echo) fx.echo = true;
       if(s.mask) fx.mask = true;
+      if(s.vampCdr) fx.vampCdr = true;
       if(s.hat) fx.hat = true;
       if(s.frozen) fx.frozen = true;
       if(s.phoenix) fx.phoenix = true;
@@ -967,6 +968,7 @@ function computeEquipFx(){
     }
   }
   if(fx.hat) fx.magicMul *= 1.30;              /* 博学者之怒·毁灭：总法术伤害乘算 ×1.30 */
+  if(fx.vampCdr) fx.cdr += Math.floor(Math.round(fx.spellVamp * 100) / 2) / 100; /* 噬神之书·法术转化：每 2% 法术吸血获得 1% 冷却缩减 */
   fx.cdr = Math.min(.40, fx.cdr);             /* 复刻王者：冷却缩减上限 40% */
   fx.physPen = Math.min(.85, fx.physPen);
   fx.magicPen = Math.min(.85, fx.magicPen);
