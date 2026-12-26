@@ -4759,7 +4759,7 @@ function damageEnemy(e, dmg, opt){
   // Apply once at the central damage entry point, after existing attack bonuses.
   const eq = G.player && G.player.equipFx ? G.player.equipFx : null;
   const dmgType = opt.trueDmg ? 'true' : (opt.dmgType || heroDmgType(G.player));
-  const PLAYER_DMG_SCALE = 10; /* 同步适配 5000-10000 怪物与高血量 Boss 数值体系 */
+  const PLAYER_DMG_SCALE = 8.5; /* 全体英雄输出统一削弱 15%（10 -> 8.5），避免单技能瞬秒敌人 */
   const lvDmgMul = opt.noScale ? 1 : heroLvDamageMul(G.player);
   const eqDmgMul = (!eq || opt.noEqMul || dmgType==='true') ? 1 : (dmgType==='magic' ? eq.magicMul : eq.physMul);
   let d = dmg * (opt.noScale ? 1 : PLAYER_DMG_SCALE) * lvDmgMul * (spaceTimeDamageBonusActive() ? 2 : 1) *
